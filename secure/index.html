@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.github.com; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'"><meta http-equiv="Cache-Control" content="no-cache"><title>APP100 • Private Operations Dashboard</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://api.github.com; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'"><meta http-equiv="Cache-Control" content="no-cache"><title>APP100 • Private Operations Dashboard</title>
 <style>
 :root{--blue:#0808EE;--navy:#171777;--ink:#16213c;--muted:#69758d;--mint:#09C698;--aqua:#12DDB8;--lime:#BBFF05;--amber:#E5A43B;--red:#DC4B58;--line:#e5eaf3;--bg:#f3f6fb;--card:#fff;font-family:Inter,Segoe UI,system-ui,Arial,sans-serif;font-size:13px;color:var(--ink);background:var(--bg)}
 *{box-sizing:border-box}body{margin:0;min-width:320px}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #4F63F7;outline-offset:2px}
@@ -248,13 +248,28 @@ body.locked .shell{display:none}#authGate input:focus-visible{outline:3px solid 
  .render-form .button{flex:1;white-space:nowrap}
  .render-note{font-size:10px}
 }
+
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.render-panel{height:100%;min-height:0;display:flex;flex-direction:column;gap:7px}
+.render-chat{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;padding:7px}
+.render-bubble{max-width:96%;padding:9px 11px;border-radius:11px;font-size:11px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.render-bubble.user{background:#e7edff;align-self:flex-end;color:#171777}
+.render-bubble.assistant{align-self:stretch;background:#f4f7fb;border:1px solid #e1e7f0}
+.render-bubble.error{background:#fff0f2;border-color:#f4b1b9;color:#8a2239}
+.render-preview{display:block;width:100%;max-height:65vh;object-fit:contain;background:#fff;border-radius:6px;margin-top:7px;cursor:zoom-in}
+.render-preview.expanded{max-height:none;object-fit:initial;cursor:zoom-out}
+.render-composer{display:flex;gap:6px;align-items:stretch;flex:0 0 auto}
+.render-composer textarea{flex:1;min-width:0;resize:none;border:1px solid #cfd9e8;border-radius:9px;padding:9px;font:inherit;background:#fff;color:#16213c}
+.render-composer button{min-width:56px;align-self:stretch}
+.render-help{font-size:9px;line-height:1.4}
+@media(max-width:850px){.render-panel{padding:7px!important;gap:5px}.render-chat{padding:3px;gap:5px}.render-bubble{font-size:10px;padding:7px 9px}.render-composer textarea{font-size:12px;min-height:45px}.render-preview{max-height:57vh}}
 </style></head>
 <body class="locked">
 <div id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle" style="position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:20px;background:#f3f6fb">
  <form id="authForm" style="width:min(440px,100%);background:#fff;border:1px solid #e5eaf3;border-radius:16px;padding:28px;box-shadow:0 18px 70px #17177722">
   <div style="font-weight:900;color:#171777;font-size:24px;margin-bottom:10px">◈ APP100 Private Dashboard</div>
   <h1 id="authTitle" style="font-size:16px;margin:0 0 8px">GitHub repository access</h1>
-  <p style="font-size:12px;color:#69758d;line-height:1.6">Paste a <strong>fine-grained GitHub token</strong> limited to <strong>sgurovadm/app100_operations</strong>, with <strong>Contents: Read-only</strong>. The token is sent only to api.github.com. If you choose Remember this browser, it is saved in this browser's local storage until you forget it.</p>
+  <p style="font-size:12px;color:#69758d;line-height:1.6">Paste a <strong>fine-grained GitHub token</strong> limited to <strong>sgurovadm/app100_operations</strong>, with <strong>Contents: Read-only</strong> and <strong>Issues: Read/write</strong> for inline rendering. The token is sent only to api.github.com. If you choose Remember this browser, it is saved in this browser's local storage until you forget it.</p>
   <label for="authToken" style="display:block;margin:16px 0 6px;font-weight:700;font-size:12px">Read-only token</label>
   <input id="authToken" type="password" required autocomplete="off" spellcheck="false" placeholder="github_pat_..." style="width:100%;padding:11px;border:1px solid #d8dfeb;border-radius:8px" />
   <label style="display:flex;align-items:center;gap:9px;margin-top:14px;font-size:12px;cursor:pointer"><input id="rememberBrowser" type="checkbox" checked style="accent-color:#0808EE;width:15px;height:15px"> Remember this browser</label>
@@ -299,17 +314,12 @@ body.locked .shell{display:none}#authGate input:focus-visible{outline:3px solid 
 </div></div><div class="tabpage" id="tab-workdesk" role="tabpanel"><div class="layout">
 <section class="panel wide"><div class="panelhead"><div><h2>AI Work Desk · pending queue</h2><div class="subtle">Only an explicitly approved public projection can populate this section.</div></div><span id="workStatus" class="chip">Source unavailable</span></div><div id="workMessage" class="info">No approved public work queue feed is connected. This is not a claim of zero pending work.</div><div id="workTable" class="tablewrap hide"><table class="table"><thead><tr><th>Priority</th><th>Request</th><th>Stage</th><th>Category</th><th>Updated UTC</th></tr></thead><tbody id="workRows"></tbody></table></div></section>
 </div></div>
-<div class="tabpage" id="tab-render" role="tabpanel"><div class="layout"><section class="panel wide">
- <div class="panelhead"><div><h2>Render saved corporate dashboard</h2><div class="subtle">Uses the existing deployed IIS PNG endpoint on APP100. No GitHub-hosted runner minutes.</div></div></div>
- <form id="renderForm" class="render-form">
-  <label for="renderLayout">Saved layout / version ID</label>
-  <input id="renderLayout" type="number" min="1" max="999999" step="1" inputmode="numeric" value="180" required>
-  <button type="submit" class="button primary">Render live PNG</button>
- </form>
- <p class="subtle render-note">Opens an authenticated GitHub request. Submit it to start the existing APP100 self-hosted screenshot job. The completed private PNG appears in that request's Actions run artifacts; no IIS application is deployed.</p>
- <div id="renderStatus" class="info" role="status" aria-live="polite">Choose a saved layout ID to request a live image.</div>
- <a class="button render-link" id="renderRuns" href="https://github.com/sgurovadm/app100_operations/actions/workflows/app100-any-layout-live.yml" target="_blank" rel="noopener noreferrer">Open render results ↗</a>
-</section></div></div></main><div class="footer">Read-only dashboard · Data from separate health-data branch; checks every 2 minutes · No browser credentials or operational commands · Public visibility</div>
+<div class="tabpage" id="tab-render" role="tabpanel"><div class="layout"><section class="panel wide render-panel">
+<div class="panelhead"><div><h2>Live application renderer</h2><div class="subtle">Ask in plain English. The private PNG appears here; nothing is deployed.</div></div></div>
+<div class="render-chat" id="renderChat" role="log" aria-live="polite"><div class="render-bubble assistant">Ask me to show a dashboard or application. For example: Show corporate dashboard version 180, or Show AI Work Desk.</div></div>
+<form id="renderForm" class="render-composer"><label for="renderQuestion" class="sr-only">Describe what to render</label><textarea id="renderQuestion" rows="2" maxlength="240" placeholder="Show corporate dashboard version 180…" required></textarea><button id="renderSend" type="submit" class="button primary">Send</button></form>
+<div class="subtle render-help">GitHub token permissions: Contents: Read-only, Issues: Read/write. Rendering runs only on the APP100 self-hosted runner.</div>
+</section></div></div></div></div></main><div class="footer">Health data is read-only · Private rendering uses APP100 · No deployment</div>
 </div>
 <script>
 'use strict';
@@ -514,20 +524,6 @@ async function refresh(silent){
 })();
 
 
-$('renderForm').addEventListener('submit',e=>{
- e.preventDefault();
- const raw=$('renderLayout').value.trim(),n=Number(raw);
- if(!/^\d{1,6}$/.test(raw)||!Number.isSafeInteger(n)||n<1||n>999999){
-  $('renderStatus').textContent='Enter a valid saved layout ID (1–999999).';return;
- }
- const title='APP100 snapshot: layout '+n;
- const body='Live PNG of the exact existing saved layout '+n+' from deployed corporate_dashboards. Read-only render; no deployment.';
- const url='https://github.com/sgurovadm/app100_operations/issues/new?'+
-  new URLSearchParams({title,body}).toString();
- $('renderStatus').textContent='Submit the prefilled issue in GitHub to start the APP100 render. The image will be in the matching Actions run artifact.';
- window.open(url,'_blank','noopener,noreferrer');
-});
-
 $('authForm').addEventListener('submit',async e=>{
  e.preventDefault();
  const val=$('authToken').value.trim();
@@ -557,4 +553,4 @@ try{
  if(remembered){authToken=remembered;rememberRequested=true;$('authError').textContent='Restoring saved access...';refresh(false)}
 }catch(_){$('authError').textContent='Persistent browser storage is unavailable. Enter a token to unlock.'}
 setInterval(()=>refresh(true),120000);setInterval(updateFreshness,30000);
-</script></body></html>
+</script><script src="./render.js"></script></body></html>
