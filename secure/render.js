@@ -25,7 +25,31 @@ function bubble(text,cls='assistant'){
  const x=document.createElement('div');x.className='render-bubble '+cls;x.textContent=text;
  document.getElementById('renderChat').append(x);x.scrollIntoView({block:'nearest'});return x;
 }
+const RENDER_TOKEN_STORAGE_KEY='app100-private-render:github-issue-token:v1';
 let renderAccessToken='';
+try{
+ const remembered=localStorage.getItem(RENDER_TOKEN_STORAGE_KEY);
+ if(remembered){renderAccessToken=remembered;document.getElementById('renderRemember').checked=true;}
+}catch(_){}
+function saveRenderToken(){
+ try{
+  if(document.getElementById('renderRemember').checked && renderAccessToken){
+   localStorage.setItem(RENDER_TOKEN_STORAGE_KEY,renderAccessToken);
+  }else{
+   localStorage.removeItem(RENDER_TOKEN_STORAGE_KEY);
+  }
+ }catch(_){
+  document.getElementById('renderRemember').checked=false;
+  const note=document.getElementById('renderHelpText');
+  if(note)note.textContent='Browser storage is blocked. Your render token remains session-only.';
+ }
+}
+function clearRenderToken(){
+ renderAccessToken='';
+ document.getElementById('renderAccessToken').value='';
+ document.getElementById('renderRemember').checked=false;
+ try{localStorage.removeItem(RENDER_TOKEN_STORAGE_KEY)}catch(_){}
+}
 async function api(route,method,body){
  const token=(renderAccessToken||authToken);
  const r=await fetch('https://api.github.com/repos/sgurovadm/app100_operations'+route,{
@@ -34,7 +58,7 @@ async function api(route,method,body){
  if(!r.ok){
   if((r.status===403||r.status===401)&&method==='POST'){
     document.getElementById('renderCredentials').hidden=false;
-    renderAccessToken='';
+    clearRenderToken();
     throw Error('This token is not authorized to create render requests. Use an Issues: Read/write token scoped to sgurovadm/app100_operations.');
   }
   throw Error('GitHub HTTP '+r.status);
@@ -123,6 +147,7 @@ document.getElementById('renderForm').addEventListener('submit',async e=>{
  try{
   const issue=await api('/issues','POST',{title:'APP100 render: '+request.app,body:JSON.stringify(request)});
   if(!Number.isSafeInteger(issue.number)||issue.number<=0)throw Error('Missing request ID.');
+  saveRenderToken();
   await imageResult(issue.number,request,reply);
  }catch(err){
   reply.textContent='Render unavailable: '+err.message;
@@ -140,10 +165,16 @@ document.getElementById('renderShowAccess').addEventListener('click',()=>{
  document.getElementById('renderAccessToken').focus();
 });
 document.getElementById('renderTokenReplace').addEventListener('click',()=>{
- renderAccessToken='';
- document.getElementById('renderAccessToken').value='';
+ clearRenderToken();
  document.getElementById('renderCredentials').hidden=false;
  document.getElementById('renderAccessToken').focus();
+});
+document.getElementById('renderRemember').addEventListener('change',()=>{
+ if(!document.getElementById('renderRemember').checked){
+  try{localStorage.removeItem(RENDER_TOKEN_STORAGE_KEY)}catch(_){}
+ }else if(renderAccessToken){
+  saveRenderToken();
+ }
 });
 document.getElementById('renderQuestion').addEventListener('keydown',e=>{
  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.getElementById('renderForm').requestSubmit()}
