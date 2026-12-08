@@ -72,6 +72,8 @@ function saveRenderToken(){
  try{
   if(document.getElementById('renderRemember').checked && renderAccessToken){
    localStorage.setItem(RENDER_TOKEN_STORAGE_KEY,renderAccessToken);
+   if(localStorage.getItem(RENDER_TOKEN_STORAGE_KEY)!==renderAccessToken)
+    throw Error('Browser did not retain the render token');
   }else{
    localStorage.removeItem(RENDER_TOKEN_STORAGE_KEY);
   }
