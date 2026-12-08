@@ -21,9 +21,46 @@ function parseRender(q){
  if(layout&&app!=='corporate')throw Error('Saved version PNG is registered for corporate only; ask to show the application.');
  return {schema:1,action:'render',app,layout_id:layout,query:q};
 }
+// Conversation is intentionally ephemeral; never persist screenshots or prompts.
+const renderImageUrls=new Set();
+let renderGeneration=0;
+function resetRenderConversation(){
+ renderGeneration++;
+ const chat=document.getElementById('renderChat');
+ for(const url of renderImageUrls)URL.revokeObjectURL(url);
+ renderImageUrls.clear();
+ document.getElementById('renderFullscreen')?.remove();
+ document.body.classList.remove('render-modal-open');
+ chat.replaceChildren();
+ const empty=document.createElement('div');empty.id='renderEmpty';empty.className='render-empty';
+ const title=document.createElement('p');title.textContent='What would you like to render?';
+ const options=document.createElement('div');options.className='render-suggestions';options.setAttribute('aria-label','Suggested requests');
+ for(const [label,prompt] of [['Corporate v180','Show corporate dashboard version 180'],['AI Work Desk','Show AI Work Desk'],['Grid dashboard','Show grid dashboard']]){
+  const b=document.createElement('button');b.type='button';b.className='render-suggestion';b.textContent=label;b.dataset.prompt=prompt;options.append(b);
+ }
+ const hint=document.createElement('span');hint.textContent='Live image previews appear in this conversation.';
+ empty.append(title,options,hint);chat.append(empty);
+ document.getElementById('renderQuestion').value='';
+ document.getElementById('renderSend').disabled=false;
+ rendering=false;
+}
+function trimRenderConversation(){
+ const chat=document.getElementById('renderChat');
+ // Preserve a compact number of turns to avoid mobile memory exhaustion.
+ while(chat.querySelectorAll('.render-bubble').length>24){
+  const first=chat.querySelector('.render-bubble');
+  if(!first)break;
+  first.querySelectorAll('img').forEach(img=>{
+   if(img.src.startsWith('blob:')){URL.revokeObjectURL(img.src);renderImageUrls.delete(img.src)}
+  });
+  first.remove();
+ }
+}
 function bubble(text,cls='assistant'){
+ const chat=document.getElementById('renderChat');
+ chat.querySelector('#renderEmpty')?.remove();
  const x=document.createElement('div');x.className='render-bubble '+cls;x.textContent=text;
- document.getElementById('renderChat').append(x);x.scrollIntoView({block:'nearest'});return x;
+ chat.append(x);trimRenderConversation();x.scrollIntoView({block:'nearest'});return x;
 }
 const RENDER_TOKEN_STORAGE_KEY='app100-private-render:github-issue-token:v1';
 let renderAccessToken='';
@@ -65,13 +102,15 @@ async function api(route,method,body){
  }
  return r.json();
 }
-async function imageResult(n,request,x){
+async function imageResult(n,request,x,generation){
  for(let attempt=0;attempt<120;attempt++){
+  if(generation!==renderGeneration)return;
   if(document.body.classList.contains('locked'))throw Error('Authentication ended.');
   const all=await api('/issues/'+n+'/comments?per_page=100','GET');
   const msgs=all.filter(c=>c.user?.login==='github-actions[bot]').map(c=>c.body||'');
   if(msgs.some(t=>t.startsWith('APP100_RENDER_FAILED')))throw Error('APP100 renderer could not capture that application.');
   const ready=msgs.map(t=>/^APP100_RENDER_READY ([a-z0-9_]+) (\d+) ([a-f0-9]{64}) (\d+)$/.exec(t)).find(Boolean);
+  if(generation!==renderGeneration)return;
   if(ready){
    const [,app,id,hash,count]=ready,num=Number(count);
    if(app!==request.app||Number(id)!==request.layout_id||num<1||num>34)throw Error('Render response mismatch.');
@@ -88,7 +127,9 @@ async function imageResult(n,request,x){
    const data=Uint8Array.from(bytes,c=>c.charCodeAt(0));
    const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data))).map(i=>i.toString(16).padStart(2,'0')).join('');
    if(sha!==hash)throw Error('PNG hash verification failed.');
+   if(generation!==renderGeneration)return;
    const url=URL.createObjectURL(new Blob([data],{type:'image/png'}));
+   renderImageUrls.add(url);
    x.textContent='Rendered '+app+(request.layout_id?' · version '+request.layout_id:'');
    const img=document.createElement('img');img.className='render-preview';img.alt='APP100 live '+app+' screenshot';img.src=url;
    const expand=document.createElement('button');expand.type='button';expand.className='render-expand';expand.textContent='⛶';expand.title='Maximize render';expand.setAttribute('aria-label','Maximize render');
@@ -115,6 +156,7 @@ async function imageResult(n,request,x){
    x.scrollIntoView({block:'nearest'});
    return;
   }
+  if(generation!==renderGeneration)return;
   x.textContent='Rendering '+request.app+' on APP100…';
   await new Promise(done=>setTimeout(done,6000));
  }
@@ -131,6 +173,7 @@ document.getElementById('renderForm').addEventListener('submit',async e=>{
  e.preventDefault();
  if(rendering||!authToken)return;
  const input=document.getElementById('renderQuestion'),q=input.value.trim();if(!q)return;
+ const generation=renderGeneration;
  const provided=document.getElementById('renderAccessToken').value.trim();
  if(provided)renderAccessToken=provided;
  if(!renderAccessToken){
@@ -146,10 +189,12 @@ document.getElementById('renderForm').addEventListener('submit',async e=>{
  rendering=true;document.getElementById('renderSend').disabled=true;
  try{
   const issue=await api('/issues','POST',{title:'APP100 render: '+request.app,body:JSON.stringify(request)});
+  if(generation!==renderGeneration)return;
   if(!Number.isSafeInteger(issue.number)||issue.number<=0)throw Error('Missing request ID.');
   saveRenderToken();
-  await imageResult(issue.number,request,reply);
+  await imageResult(issue.number,request,reply,generation);
  }catch(err){
+  if(generation!==renderGeneration)return;
   reply.textContent='Render unavailable: '+err.message;
   reply.classList.add('error');
   if(/403|401|access denied|Read\/write/.test(err.message)){
@@ -158,7 +203,7 @@ document.getElementById('renderForm').addEventListener('submit',async e=>{
    document.getElementById('renderAccessToken').focus();
   }
  }
- finally{rendering=false;document.getElementById('renderSend').disabled=false}
+ finally{if(generation===renderGeneration){rendering=false;document.getElementById('renderSend').disabled=false}}
 });
 document.getElementById('renderShowAccess').addEventListener('click',()=>{
  document.getElementById('renderCredentials').hidden=false;
@@ -175,6 +220,13 @@ document.getElementById('renderRemember').addEventListener('change',()=>{
  }else if(renderAccessToken){
   saveRenderToken();
  }
+});
+document.getElementById('renderNewChat').addEventListener('click',resetRenderConversation);
+document.getElementById('renderChat').addEventListener('click',e=>{
+ const suggestion=e.target.closest('.render-suggestion');
+ if(!suggestion)return;
+ document.getElementById('renderQuestion').value=suggestion.dataset.prompt||'';
+ document.getElementById('renderQuestion').focus();
 });
 document.getElementById('renderQuestion').addEventListener('keydown',e=>{
  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.getElementById('renderForm').requestSubmit()}
