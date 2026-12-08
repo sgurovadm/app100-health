@@ -34,7 +34,8 @@ async function api(route,method,body){
  if(!r.ok){
   if((r.status===403||r.status===401)&&method==='POST'){
     document.getElementById('renderCredentials').hidden=false;
-    throw Error('Render access denied. The health token is read-only. Enter a GitHub token with Issues: Read/write for sgurovadm/app100_operations below and retry.');
+    renderAccessToken='';
+    throw Error('This token is not authorized to create render requests. Use an Issues: Read/write token scoped to sgurovadm/app100_operations.');
   }
   throw Error('GitHub HTTP '+r.status);
  }
@@ -108,6 +109,14 @@ document.getElementById('renderForm').addEventListener('submit',async e=>{
  const input=document.getElementById('renderQuestion'),q=input.value.trim();if(!q)return;
  const provided=document.getElementById('renderAccessToken').value.trim();
  if(provided)renderAccessToken=provided;
+ if(!renderAccessToken){
+  const entry=document.getElementById('renderCredentials');
+  entry.hidden=false;
+  document.getElementById('renderAccessToken').focus();
+  const note=document.getElementById('renderHelpText');
+  if(note)note.textContent='Enable rendering once: create a fine-grained GitHub token for sgurovadm/app100_operations with Issues: Read/write, paste it below, then press Send. The existing health token is read-only.';
+  return;
+ }
  let request;try{request=parseRender(q)}catch(err){bubble(err.message,'assistant error');return}
  bubble(q,'user');input.value='';const reply=bubble('Submitting private render request…');
  rendering=true;document.getElementById('renderSend').disabled=true;
