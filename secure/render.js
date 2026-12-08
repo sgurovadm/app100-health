@@ -108,6 +108,7 @@ async function imageResult(n,request,x,generation){
   if(document.body.classList.contains('locked'))throw Error('Authentication ended.');
   const all=await api('/issues/'+n+'/comments?per_page=100','GET');
   const msgs=all.filter(c=>c.user?.login==='github-actions[bot]').map(c=>c.body||'');
+  if(msgs.some(t=>t==='APP100_RENDER_GATEWAY_TIMEOUT corporate '+request.layout_id))throw Error('The corporate dashboard renderer exceeded the IIS gateway timeout. APP100 is configured to prefer a verified local IIS route; retry after server validation.');
   if(msgs.some(t=>t==='APP100_RENDER_ROUTE_NOT_INSTALLED service_layout'))throw Error('Service Layout Studio read-only render endpoint is not installed on IIS yet. The existing application is unchanged.');
   if(msgs.some(t=>t==='APP100_RENDER_AUTH_REQUIRED service_layout'))throw Error('Service Layout Studio denied the APP100 renderer identity. Its Windows-cookie access policy must authorize a dedicated read-only rendering route; the app was not changed.');
   if(msgs.some(t=>t.startsWith('APP100_RENDER_FAILED')))throw Error('APP100 renderer could not capture that application.');
