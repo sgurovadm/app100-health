@@ -25,11 +25,19 @@ function bubble(text,cls='assistant'){
  const x=document.createElement('div');x.className='render-bubble '+cls;x.textContent=text;
  document.getElementById('renderChat').append(x);x.scrollIntoView({block:'nearest'});return x;
 }
+let renderAccessToken='';
 async function api(route,method,body){
+ const token=(renderAccessToken||authToken);
  const r=await fetch('https://api.github.com/repos/sgurovadm/app100_operations'+route,{
-  method,cache:'no-store',headers:{Accept:'application/vnd.github+json','Authorization':'Bearer '+authToken,'X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/json'}:{})},
+  method,cache:'no-store',headers:{Accept:'application/vnd.github+json','Authorization':'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/json'}:{})},
   ...(body?{body:JSON.stringify(body)}:{})});
- if(!r.ok)throw Error('GitHub HTTP '+r.status+(r.status===403?' — authorize Issues: Read/write on the private repository':''));
+ if(!r.ok){
+  if((r.status===403||r.status===401)&&method==='POST'){
+    document.getElementById('renderCredentials').hidden=false;
+    throw Error('Render access denied. The health token is read-only. Enter a GitHub token with Issues: Read/write for sgurovadm/app100_operations below and retry.');
+  }
+  throw Error('GitHub HTTP '+r.status);
+ }
  return r.json();
 }
 async function imageResult(n,request,x){
@@ -98,6 +106,8 @@ document.getElementById('renderForm').addEventListener('submit',async e=>{
  e.preventDefault();
  if(rendering||!authToken)return;
  const input=document.getElementById('renderQuestion'),q=input.value.trim();if(!q)return;
+ const provided=document.getElementById('renderAccessToken').value.trim();
+ if(provided)renderAccessToken=provided;
  let request;try{request=parseRender(q)}catch(err){bubble(err.message,'assistant error');return}
  bubble(q,'user');input.value='';const reply=bubble('Submitting private render request…');
  rendering=true;document.getElementById('renderSend').disabled=true;
@@ -107,6 +117,12 @@ document.getElementById('renderForm').addEventListener('submit',async e=>{
   await imageResult(issue.number,request,reply);
  }catch(err){reply.textContent='Render unavailable: '+err.message;reply.classList.add('error')}
  finally{rendering=false;document.getElementById('renderSend').disabled=false}
+});
+document.getElementById('renderTokenReplace').addEventListener('click',()=>{
+ renderAccessToken='';
+ document.getElementById('renderAccessToken').value='';
+ document.getElementById('renderCredentials').hidden=false;
+ document.getElementById('renderAccessToken').focus();
 });
 document.getElementById('renderQuestion').addEventListener('keydown',e=>{
  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.getElementById('renderForm').requestSubmit()}
