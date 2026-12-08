@@ -58,7 +58,28 @@ async function imageResult(n,request,x){
    const url=URL.createObjectURL(new Blob([data],{type:'image/png'}));
    x.textContent='Rendered '+app+(request.layout_id?' · version '+request.layout_id:'');
    const img=document.createElement('img');img.className='render-preview';img.alt='APP100 live '+app+' screenshot';img.src=url;
-   img.addEventListener('click',()=>img.classList.toggle('expanded'));x.append(img);x.scrollIntoView({block:'nearest'});
+   const expand=document.createElement('button');expand.type='button';expand.className='render-expand';expand.textContent='⛶';expand.title='Maximize render';expand.setAttribute('aria-label','Maximize render');
+   const actions=document.createElement('div');actions.className='render-image-actions';actions.append(expand);
+   const frame=document.createElement('div');frame.className='render-image-frame';frame.append(actions,img);x.append(frame);
+   function closeFull(){
+    const modal=document.getElementById('renderFullscreen');
+    if(modal){modal.remove();document.body.classList.remove('render-modal-open');expand.focus()}
+   }
+   function openFull(){
+    if(document.getElementById('renderFullscreen'))return;
+    const modal=document.createElement('div');modal.id='renderFullscreen';modal.className='render-fullscreen';
+    modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Maximized dashboard image');
+    const bar=document.createElement('div');bar.className='render-fullscreen-bar';
+    const label=document.createElement('span');label.textContent='Rendered '+app+(request.layout_id?' · version '+request.layout_id:'');
+    const close=document.createElement('button');close.type='button';close.className='button';close.textContent='↙ Restore';close.setAttribute('aria-label','Restore render');
+    close.addEventListener('click',closeFull);bar.append(label,close);
+    const image=document.createElement('img');image.src=url;image.alt=img.alt;image.className='render-fullscreen-image';
+    modal.append(bar,image);document.body.append(modal);document.body.classList.add('render-modal-open');
+    modal.addEventListener('click',ev=>{if(ev.target===modal)closeFull()});
+    close.focus();
+   }
+   expand.addEventListener('click',openFull);img.addEventListener('click',openFull);
+   x.scrollIntoView({block:'nearest'});
    return;
   }
   x.textContent='Rendering '+request.app+' on APP100…';
@@ -66,6 +87,12 @@ async function imageResult(n,request,x){
  }
  throw Error('Render result was not returned.');
 }
+document.addEventListener('keydown',ev=>{
+ if(ev.key==='Escape'){
+  const modal=document.getElementById('renderFullscreen');
+  if(modal){ev.preventDefault();const b=modal.querySelector('button');b?.click()}
+ }
+});
 let rendering=false;
 document.getElementById('renderForm').addEventListener('submit',async e=>{
  e.preventDefault();
