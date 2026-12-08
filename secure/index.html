@@ -282,6 +282,18 @@ body.render-modal-open{overflow:hidden}
 
 .render-credentials a{color:#0808EE;text-decoration:underline;font-weight:700}
 .render-remember{display:flex;align-items:center;gap:6px;margin:6px 0;font-size:11px;font-weight:650}.render-remember input{accent-color:#0808EE;width:15px;height:15px}
+
+/* Chat ergonomics: compact actions, suggested requests, and quiet empty state. */
+.render-head{align-items:center;flex-wrap:nowrap;gap:6px}
+.render-head>div{min-width:0}
+.render-reset{flex:0 0 auto;padding:6px 9px;font-size:10px;white-space:nowrap}
+.render-empty{margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;gap:9px;color:var(--muted);font-size:11px;max-width:100%;padding:12px 5px}
+.render-empty p{margin:0;color:var(--ink);font-size:14px;font-weight:750}
+.render-empty span{font-size:10px}
+.render-suggestions{display:flex;justify-content:center;flex-wrap:wrap;gap:5px}
+.render-suggestion{padding:7px 9px;border-radius:16px;border:1px solid #cdd8ed;background:#fff;color:#171777;font-size:10px;font-weight:700}
+.render-suggestion:hover,.render-suggestion:focus-visible{background:#eef2ff}
+@media(max-width:850px){.render-reset{font-size:10px;padding:5px 7px}.render-empty{gap:7px;padding:6px}.render-suggestion{font-size:9px;padding:6px 7px}}
 </style></head>
 <body class="locked">
 <div id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle" style="position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:20px;background:#f3f6fb">
@@ -334,8 +346,8 @@ body.render-modal-open{overflow:hidden}
 <section class="panel wide"><div class="panelhead"><div><h2>AI Work Desk · pending queue</h2><div class="subtle">Only an explicitly approved public projection can populate this section.</div></div><span id="workStatus" class="chip">Source unavailable</span></div><div id="workMessage" class="info">No approved public work queue feed is connected. This is not a claim of zero pending work.</div><div id="workTable" class="tablewrap hide"><table class="table"><thead><tr><th>Priority</th><th>Request</th><th>Stage</th><th>Category</th><th>Updated UTC</th></tr></thead><tbody id="workRows"></tbody></table></div></section>
 </div></div>
 <div class="tabpage" id="tab-render" role="tabpanel"><div class="layout"><section class="panel wide render-panel">
-<div class="panelhead"><div><h2>Live application renderer</h2><div class="subtle">Ask in plain English. The private PNG appears here; nothing is deployed.</div></div></div>
-<div class="render-chat" id="renderChat" role="log" aria-live="polite"><div class="render-bubble assistant">Ask me to show a dashboard or application. For example: Show corporate dashboard version 180, or Show AI Work Desk.</div></div>
+<div class="panelhead render-head"><div><h2>Live application renderer</h2><div class="subtle">Ask to capture a registered app or saved corporate version.</div></div><button type="button" id="renderNewChat" class="button render-reset" title="Clear conversation and start a new chat" aria-label="New chat, clear conversation">＋ New chat</button></div>
+<div class="render-chat" id="renderChat" role="log" aria-label="Render conversation" aria-live="polite" aria-relevant="additions text"><div class="render-empty" id="renderEmpty"><p>What would you like to render?</p><div class="render-suggestions" aria-label="Suggested requests"><button type="button" class="render-suggestion" data-prompt="Show corporate dashboard version 180">Corporate v180</button><button type="button" class="render-suggestion" data-prompt="Show AI Work Desk">AI Work Desk</button><button type="button" class="render-suggestion" data-prompt="Show grid dashboard">Grid dashboard</button></div><span>Live image previews appear in this conversation.</span></div></div>
 <form id="renderForm" class="render-composer"><label for="renderQuestion" class="sr-only">Describe what to render</label><textarea id="renderQuestion" rows="2" maxlength="240" placeholder="Show corporate dashboard version 180…" required></textarea><button id="renderSend" type="submit" class="button primary">Send</button></form>
 <div id="renderCredentials" class="render-credentials" hidden>
 <label for="renderAccessToken">Render access token</label>
