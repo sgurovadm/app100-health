@@ -302,7 +302,7 @@ async function refresh(silent){
   if(!response.ok)throw Error('GitHub API HTTP '+response.status);
   const file=await response.json();
   if(file.type!=='file'||file.encoding!=='base64'||typeof file.content!=='string')throw Error('Invalid GitHub data file');
-  const next=JSON.parse(atob(file.content.replace(/\\s/g,'')));
+  const next=JSON.parse(atob(file.content.replace(/\s/g,'')));
   if(!next||next.schema!==1||!Array.isArray(next.sites)||!Array.isArray(next.jobs))throw Error('Invalid snapshot schema');
   if(!current||new Date(next.collected_utc).getTime()>new Date(current.collected_utc).getTime())render(next);
   receivedAt=Date.now();
