@@ -164,7 +164,8 @@ async function imageResult(n,request,x,generation){
   }
   if(generation!==renderGeneration)return;
   x.textContent='Rendering '+request.app+' on APP100…';
-  await new Promise(done=>setTimeout(done,6000));
+  // Fast first-result detection, then relax the polling cadence to limit API load.
+  await new Promise(done=>setTimeout(done,attempt<12?2500:4500));
  }
  throw Error('Render result was not returned.');
 }
