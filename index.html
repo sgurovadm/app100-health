@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>APP100 Operations • Health & Pending Work</title>
+<style>
+:root{font-family:Segoe UI,Arial,sans-serif;color:#171777;background:#f4f5fa;font-size:12px}
+*{box-sizing:border-box}body{margin:0}.wrap{max-width:1500px;margin:auto;padding:18px}
+header{display:flex;justify-content:space-between;gap:15px;align-items:center;flex-wrap:wrap}
+h1{font-size:22px;margin:3px 0}h2{font-size:14px;margin:0 0 9px}.hint{color:#686b7a;font-size:11px}.eyebrow{font-size:10px;font-weight:800;letter-spacing:1.6px;color:#635BCB}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}button,input,select{font:inherit;border:1px solid #c9c9c9;border-radius:7px;padding:8px;background:white;color:#171777}
+button{cursor:pointer;font-weight:bold}.primary{background:#0808EE;color:white;border-color:#0808EE}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}.card,.panel{background:#fff;border:1px solid #d4d4d9;border-radius:11px;padding:13px;min-width:0}
+.num{font-size:27px;font-weight:800;line-height:1.25}.green{color:#078b67}.red{color:#b42c34}.amber{color:#95620b}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:12px}.panel{margin:0 0 12px}
+.scroll{overflow:auto;max-height:420px}table{border-collapse:collapse;width:100%;font-size:11px}th{text-align:left;white-space:nowrap;background:#171777;color:white;position:sticky;top:0;padding:9px}td{padding:9px;border-bottom:1px solid #ededf1;vertical-align:top;overflow-wrap:anywhere}tr:hover td{background:#f7f7ff}
+.badge{font-size:10px;font-weight:700;border-radius:15px;padding:3px 6px;background:#edf0ff;white-space:nowrap}
+.badge.error{background:#ffe3e3;color:#a11}.badge.healthy{background:#e5faee;color:#176b3f}.badge.slow{background:#fff1d8;color:#8a5500}
+.small{font-size:10px;color:#626574}.tabs{display:flex;gap:8px;margin:16px 0 10px}.tabs button[aria-selected=true]{background:#171777;color:#fff}
+details summary{cursor:pointer;color:#0808EE;font-weight:700;margin-top:4px}details pre{font:11px/1.45 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:200px;overflow:auto}
+#banner{padding:9px 12px;border-radius:8px;background:#fff1d8;margin:10px 0;font-size:11px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.panels{grid-template-columns:1fr}.wrap{padding:10px}}
+</style>
+</head>
+<body><div class="wrap">
+<header><div><div class="eyebrow">APP100 / OPERATIONS</div><h1>Health & pending work</h1><div class="hint" id="freshness">Awaiting snapshot</div></div>
+<div class="actions"><button id="reload" class="primary">Refresh</button><button id="load">Open local JSON</button><input id="file" type="file" accept=".json,application/json" hidden></div></header>
+<div id="banner" role="status">Public dashboard shell only. Live APP100 status is not published here until access controls protect both the dashboard and its JSON feed.</div>
+<section class="grid" aria-label="Health summary">
+<div class="card"><div class="hint">IIS healthy</div><div class="num green" id="iis-good">—</div><div class="small" id="iis-total">No data</div></div>
+<div class="card"><div class="hint">IIS review / failures</div><div class="num amber" id="iis-bad">—</div><div class="small">Slow, error, review</div></div>
+<div class="card"><div class="hint">SQL Agent</div><div class="num" id="sql-state">—</div><div class="small" id="sql-jobs">No data</div></div>
+<div class="card"><div class="hint">AI Work Desk pending</div><div class="num" id="pending-count">—</div><div class="small" id="pending-note">Not connected</div></div>
+</section>
+<div class="panels">
+<section class="panel"><h2>IIS application checks</h2><div class="scroll"><table><thead><tr><th>Application</th><th>State</th><th>HTTP</th><th>Response</th></tr></thead><tbody id="sites"><tr><td colspan="4">No snapshot loaded</td></tr></tbody></table></div></section>
+<section class="panel"><h2>SQL Agent history</h2><div class="scroll"><table><thead><tr><th>Job</th><th>Recent results</th><th>Latest run</th></tr></thead><tbody id="jobs"><tr><td colspan="3">No snapshot loaded</td></tr></tbody></table></div></section>
+</div>
+<section class="panel"><header><div><h2>Pending AI Work Desk items</h2><div class="hint">Read-only. Populated only when an authorized private publisher supplies workdesk.items in the snapshot.</div></div><div class="actions"><input id="query" placeholder="Search pending work" aria-label="Search pending work"><select id="stage"><option value="">All stages</option></select><select id="priority"><option value="">All priorities</option></select></div></header>
+<div class="scroll"><table><thead><tr><th>Priority</th><th>Request and summary</th><th>Stage</th><th>Category</th><th>Age</th><th>Updated</th></tr></thead><tbody id="work"><tr><td colspan="6">No approved pending-work feed available.</td></tr></tbody></table></div>
+<div class="small" id="work-note"></div></section>
+<div class="hint">Source: private APP100 operations snapshot. Failing to load fresh data never means healthy. Display data is rendered as text; this viewer does not execute fields from JSON.</div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);let snapshot=null;let allItems=[];
+function node(tag,text,cls){const el=document.createElement(tag);el.textContent=String(text??'—');if(cls)el.className=cls;return el}
+function row(target,values){const tr=document.createElement('tr');for(const value of values){const td=document.createElement('td');if(value instanceof Node)td.append(value);else td.textContent=String(value??'—');tr.append(td)}target.append(tr)}
+function empty(target,columns,message){target.replaceChildren();const tr=document.createElement('tr'),td=node('td',message);td.colSpan=columns;tr.append(td);target.append(tr)}
+function formatDate(value){const d=new Date(value);return Number.isNaN(d.valueOf())?'—':d.toLocaleString()}
+function age(value){const d=new Date(value);return Number.isNaN(d.valueOf())?'—':Math.max(0,Math.floor((Date.now()-d.getTime())/86400000))+'d'}
+function renderWork(){
+ const dst=$('work');dst.replaceChildren();const q=$('query').value.trim().toLocaleLowerCase(),stage=$('stage').value,priority=$('priority').value;
+ const items=allItems.filter(x=>(!stage||x.stage===stage)&&(!priority||x.priority===priority)&&(!q||[x.title,x.summary,x.category,x.stage,x.priority].join(' ').toLocaleLowerCase().includes(q)));
+ for(const item of items){const detail=document.createElement('div');detail.append(node('strong',item.title||'Untitled'),node('div',item.summary||'', 'small'));if(item.reason){const d=document.createElement('details');d.append(node('summary','Reason'),node('pre',item.reason));detail.append(d)}row(dst,[node('span',item.priority||'—','badge'),detail,node('span',item.stage||'—','badge'),item.category||'—',age(item.received_utc),formatDate(item.updated_utc)])}
+ if(!items.length)empty(dst,6,allItems.length?'No matching pending items':'No approved pending-work feed available.');
+ $('work-note').textContent=items.length+' of '+allItems.length+' items displayed';
+}
+function options(el,values,label){el.replaceChildren();const first=document.createElement('option');first.value='';first.textContent=label;el.append(first);for(const s of [...new Set(values.filter(x=>typeof x==='string'&&x))].sort()){const o=document.createElement('option');o.value=s;o.textContent=s;el.append(o)}}
+function render(data){
+ if(!data||data.schema!==1||!Array.isArray(data.sites)||!Array.isArray(data.jobs))throw Error('Unsupported health snapshot schema');
+ snapshot=data;const checked=new Date(data.collected_utc);const minutes=(Date.now()-checked.getTime())/60000;const stale=!Number.isFinite(minutes)||minutes< -2||minutes>Number(data.stale_after_minutes||45);
+ $('freshness').textContent='Collected '+formatDate(data.collected_utc)+' · '+(stale?'STALE / VERIFY':'Fresh snapshot');
+ $('banner').textContent=stale?'Snapshot is stale or has an invalid timestamp. Do not interpret its statuses as current.':'Snapshot loaded. No changes or commands are sent to APP100.';
+ const good=data.sites.filter(x=>x.state==='healthy').length;
+ $('iis-good').textContent=good;$('iis-total').textContent='of '+data.sites.length+' configured';$('iis-bad').textContent=data.sites.length-good;
+ $('sql-state').textContent=data.sql_ok?'Available':'Unavailable';$('sql-state').className='num '+(data.sql_ok?'green':'red');$('sql-jobs').textContent=data.jobs.length+' jobs listed';
+ const sites=$('sites');sites.replaceChildren();for(const s of data.sites){row(sites,[s.app,node('span',s.state,'badge '+s.state),s.http_status,s.elapsed_ms+' ms'])}
+ const jobs=$('jobs');jobs.replaceChildren();const states={0:'Failed',1:'OK',2:'Retry',3:'Cancelled',4:'In progress'};for(const j of data.jobs){const latest=j.runs?.[0];row(jobs,[j.name,(j.runs||[]).slice(0,15).map(r=>states[r.status]||'?').join(' · ')||'No history',latest?String(latest.started_local||'—'):'—'])}
+ if(!data.sql_ok)empty(jobs,3,'SQL data unavailable');
+ const w=data.workdesk;
+ allItems=Array.isArray(w?.items)?w.items.filter(x=>x&&typeof x==='object'):[];
+ $('pending-count').textContent=w&&Number.isInteger(w.pending_count)?w.pending_count:'—';
+ $('pending-note').textContent=w?('Feed: '+formatDate(w.collected_utc)):'Not connected';
+ options($('stage'),allItems.map(x=>x.stage),'All stages');options($('priority'),allItems.map(x=>x.priority),'All priorities');renderWork();
+}
+async function reload(){try{const response=await fetch('./snapshot.json?ts='+Date.now(),{cache:'no-store',credentials:'same-origin'});if(!response.ok)throw Error('HTTP '+response.status);render(await response.json())}catch(error){$('banner').textContent='Automatic snapshot load unavailable ('+error.message+'). If viewing locally, select a JSON snapshot. Previously displayed data may be stale.'}}
+$('reload').addEventListener('click',reload);$('load').addEventListener('click',()=>$('file').click());
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{render(JSON.parse(await f.text()))}catch(error){$('banner').textContent='Cannot load snapshot: '+error.message}});
+$('query').addEventListener('input',renderWork);$('stage').addEventListener('change',renderWork);$('priority').addEventListener('change',renderWork);
+reload();
+</script></body></html>
