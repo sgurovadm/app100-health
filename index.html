@@ -132,6 +132,49 @@ body{min-width:320px}
 @media(max-width:850px){.tabnav{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.tab{font-size:clamp(8px,2.4vw,11px);padding:8px 1px}.sub{font-size:9px;padding:4px 7px}.special-stats{gap:4px;margin-bottom:6px}.special-kpi{padding:6px}.special-kpi .label{font-size:8px}.special-kpi .value{font-size:19px}.special-kpi .foot{font-size:8px}#tab-ssis th:nth-child(1),#tab-printing th:nth-child(1){width:63%}#tab-ssis th:nth-child(2),#tab-printing th:nth-child(2){width:37%}#tab-ssis th:nth-child(n+3),#tab-ssis td:nth-child(n+3),#tab-printing th:nth-child(n+3),#tab-printing td:nth-child(n+3){display:none}}
 @media(max-height:500px){.special-stats{margin-bottom:4px}.special-kpi .foot{display:none}.special-kpi .value{font-size:16px}.subnav{min-height:23px}}
 .linkedjob{color:#0808EE;border:0;background:none;font-size:inherit;cursor:pointer;text-align:left;padding:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}.linkedjob:hover{text-decoration:underline}
+
+/* Four-chart command view: two rows, no document scrolling */
+#tab-overview>.layout{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:9px}
+#tab-overview .panel{padding:clamp(7px,1.1vh,12px)}
+#tab-overview .panelhead{margin-bottom:4px}
+#tab-overview .donut{height:min(19vh,160px)}
+#tab-overview .key{gap:clamp(2px,.8vh,8px)}
+#tab-overview .attention{gap:3px}
+#tab-overview .alertrow{padding:clamp(3px,.65vh,6px) 8px}
+.metric-bars{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;gap:4px}
+.metric-line{display:grid;grid-template-columns:minmax(65px,.9fr) minmax(45px,2fr) 42px;gap:10px;align-items:center;font-size:11px}
+.metric-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#4f5e76;font-weight:700}
+.metric-track{height:clamp(7px,1.4vh,13px);border-radius:8px;background:#e9eff7;overflow:hidden}
+.metric-fill{height:100%;border-radius:8px;transition:width .2s ease-out;min-width:0}
+.metric-count{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+@media(max-width:850px){
+ #tab-overview>.layout{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:5px}
+ #tab-overview .panel{padding:6px}
+ #tab-overview .panelhead h2{font-size:10px}
+ #tab-overview .panelhead .subtle{display:none}
+ #tab-overview .donut-wrap{gap:4px}
+ #tab-overview .donut{height:min(16vh,110px);max-width:57%}
+ #tab-overview .key{min-width:0;gap:2px}
+ #tab-overview .keyline{grid-template-columns:7px 1fr auto;gap:3px;font-size:9px}
+ #tab-overview .keyline strong{font-size:10px}
+ #tab-overview .swatch{width:7px;height:7px}
+ #tab-overview .attention .alertrow{padding:3px 4px;font-size:9px}
+ #tab-overview .attention .alertrow .detail{font-size:8px}
+ .metric-line{grid-template-columns:minmax(36px,.85fr) minmax(25px,1.3fr) 22px;gap:3px;font-size:9px}
+ .metric-bars{gap:3px}
+ .metric-track{height:7px}
+}
+@media(max-width:390px){
+ #tab-overview .donut{height:min(14vh,90px)}
+ #tab-overview .panelhead .chip{display:none}
+ #tab-overview .attention .alertrow:nth-child(n+4){display:none}
+}
+@media(max-height:550px){
+ #tab-overview>.layout{gap:5px}
+ #tab-overview .donut{height:min(15vh,100px)}
+ #tab-overview .attention .alertrow:nth-child(n+4){display:none}
+ #tab-overview .panelhead{margin-bottom:1px}
+}
 </style></head>
 <body><div class="shell">
 <header class="mast"><div class="brand"><div class="brandmark">◈</div><div><div class="eyebrow">Infrastructure intelligence</div><h1>APP100 · Operations Command Center</h1></div></div><div class="toolbar"><span class="chip"><span id="liveDot" class="live-dot"></span><span id="healthLabel">Snapshot loading</span></span><span id="collectionTime" class="chip">—</span><button class="button primary" id="reload">↻ Refresh data</button></div></header>
@@ -153,6 +196,8 @@ body{min-width:320px}
 <div class="layout">
 <section class="panel"><div class="panelhead"><div><h2>IIS health distribution</h2><div class="subtle">Latest classified checks · not availability SLA</div></div><span id="siteTotal" class="chip">—</span></div><div class="donut-wrap"><svg class="donut" viewBox="0 0 200 200" role="img" aria-label="IIS health distribution"><circle cx="100" cy="100" r="75" fill="none" stroke="#edf1f7" stroke-width="21"/><g id="donutArcs" transform="rotate(-90 100 100)"></g><text x="100" y="93" text-anchor="middle" font-size="30" font-weight="800" fill="#171777" id="donutPct">—</text><text x="100" y="113" text-anchor="middle" font-size="11" fill="#718098">Healthy</text></svg><div class="key" id="donutKey"></div></div></section>
 <section class="panel"><div class="panelhead"><div><h2>Exceptions requiring attention</h2><div class="subtle">Latest IIS checks and SQL Agent failures · select for details</div></div></div><div id="attention" class="attention"></div></section>
+<section class="panel"><div class="panelhead"><div><h2>HTTP response codes</h2><div class="subtle">Latest status code for all monitored endpoints</div></div><span class="chip" id="httpSamples">—</span></div><div id="httpBars" class="metric-bars"></div></section>
+<section class="panel"><div class="panelhead"><div><h2>Application latency profile</h2><div class="subtle">Current response-time bands · milliseconds</div></div><span class="chip" id="latencySamples">—</span></div><div id="latencyDistribution" class="metric-bars"></div></section>
 </div></div><div class="tabpage" id="tab-latency" role="tabpanel"><div class="subnav" role="group" aria-label="Dashboard view"><button type="button" class="sub active" data-view="overview">Overview</button><button type="button" class="sub" data-view="iis">IIS applications</button><button type="button" class="sub" data-view="latency">Response times</button></div><div class="layout">
 <section class="panel"><div class="panelhead"><div><h2>Slowest application responses</h2><div class="subtle">Latest measured response · ranked</div></div><span class="mini">milliseconds</span></div><div id="latencyBars" class="barlist"></div></section>
 <section class="panel"><div class="panelhead"><div><h2>Response-time trend</h2><div class="subtle">Historical readings for one application · no interpolation</div></div><select id="trendApp" class="filter" aria-label="Application for latency trend"></select></div><div id="trendChart" class="chartbox"></div><div id="trendStats" class="legend"></div></section>
@@ -207,9 +252,37 @@ function renderSites(){if(!current)return;const q=$('siteSearch').value.trim().t
 function runName(status){return {0:'Failed',1:'Succeeded',2:'Retry',3:'Cancelled',4:'In progress'}[status]||'Unknown'}
 function runClass(status){return {0:'fail',1:'ok',2:'retry',3:'cancel',4:'active'}[status]||'cancel'}
 function renderJobs(){if(!current)return;const q=$('jobSearch').value.trim().toLowerCase(),flt=$('jobFilter').value;const rows=current.jobs.filter(j=>j.name.toLowerCase().includes(q)&&(!flt||(flt==='empty'?!(j.runs||[]).length:flt==='failed'?j.runs?.[0]?.status===0:j.runs?.[0]?.status===1)));const body=$('jobRows');body.replaceChildren();const slice=paginate(rows,jobPage,body,'jobPage','jobPrev','jobNext');jobPage=slice.idx;for(const j of slice.subset){const last=j.runs?.[0];const strip=el('div',null,'runstrip');for(const run of (j.runs||[]).slice(0,15)){const span=el('i',null,'run '+runClass(run.status));span.title=runName(run.status)+' · '+(run.started_local||'Unknown');strip.append(span)}if(!strip.childNodes.length)strip.append(el('span','No history','mini'));const status=el('span',last?runName(last.status):'No history','state '+(last?.status===0?'error':last?.status===1?'healthy':'unknown'));const name=el('span',j.name,'name');name.title=j.name;addRow(body,[name,strip,status,last?.started_local||'—',last?fmt(last.duration_seconds)+' s':'—'])}if(!rows.length)empty(body,5,'No matching SQL Agent jobs');$('jobShowing').textContent=rows.length+' / '+current.jobs.length}
+function renderOverviewMetrics(){
+ if(!current)return;
+ const sites=current.sites;
+ const buckets=[
+  {label:'2xx',count:sites.filter(s=>s.http_status>=200&&s.http_status<300).length,color:'#09C698'},
+  {label:'3xx',count:sites.filter(s=>s.http_status>=300&&s.http_status<400).length,color:'#4F63F7'},
+  {label:'4xx',count:sites.filter(s=>s.http_status>=400&&s.http_status<500).length,color:'#E5A43B'},
+  {label:'5xx / other',count:sites.filter(s=>!(s.http_status>=200&&s.http_status<500)).length,color:'#DC4B58'}
+ ];
+ const times=[
+  {label:'<100 ms',count:sites.filter(s=>s.elapsed_ms>=0&&s.elapsed_ms<100).length,color:'#09C698'},
+  {label:'100–499',count:sites.filter(s=>s.elapsed_ms>=100&&s.elapsed_ms<500).length,color:'#4F63F7'},
+  {label:'500–1999',count:sites.filter(s=>s.elapsed_ms>=500&&s.elapsed_ms<2000).length,color:'#635BCB'},
+  {label:'≥2000 ms',count:sites.filter(s=>s.elapsed_ms>=2000).length,color:'#E5A43B'}
+ ];
+ function draw(id,groups){
+  const target=$(id);target.replaceChildren();
+  const max=Math.max(1,...groups.map(x=>x.count));
+  for(const g of groups){
+   const line=el('div',null,'metric-line'),track=el('div',null,'metric-track'),fill=el('div',null,'metric-fill');
+   fill.style.width=(g.count?Math.max(1,100*g.count/max):0)+'%';fill.style.background=g.color;
+   track.append(fill);line.append(el('span',g.label,'metric-name'),track,el('strong',g.count,'metric-count'));line.title=g.label+': '+g.count+' of '+sites.length;
+   target.append(line)
+  }
+ }
+ draw('httpBars',buckets);draw('latencyDistribution',times);
+ $('httpSamples').textContent=sites.length+' endpoints';$('latencySamples').textContent=sites.length+' endpoints';
+}
 function renderAttention(){
  const dst=$('attention');dst.replaceChildren();
- const issues=current.sites.filter(x=>x.state!=='healthy').sort((a,b)=>{const r={error:0,slow:1,review:2};return (r[a.state]??3)-(r[b.state]??3)||b.elapsed_ms-a.elapsed_ms}).slice(0,5);
+ const issues=current.sites.filter(x=>x.state!=='healthy').sort((a,b)=>{const r={error:0,slow:1,review:2};return (r[a.state]??3)-(r[b.state]??3)||b.elapsed_ms-a.elapsed_ms}).slice(0,3);
  const failed=current.jobs.filter(x=>x.runs?.[0]?.status===0).slice(0,2);
  const combined=[...issues.map(x=>({name:x.app,info:stateLabel(x.state)+' · HTTP '+x.http_status,kind:'iis'})),...failed.map(x=>({name:x.name,info:'SQL job failed',kind:'jobs'}))].slice(0,6);
  if(!combined.length){dst.append(el('div','No failures or review classifications in this snapshot.','info'));return}
@@ -220,7 +293,7 @@ function renderAttention(){
 }
 
 function renderWork(){const w=current?.workdesk;const table=$('workTable'),body=$('workRows');body.replaceChildren();const ok=w?.status==='available'&&Array.isArray(w.items);$('pending').textContent=ok?fmt(w.pending_count):'—';$('pendingFoot').textContent=ok?'Published approved items':'Feed not connected';$('workStatus').textContent=ok?'Available · '+(w.pending_count??'—')+' pending':'Source unavailable';table.classList.toggle('hide',!ok);$('workMessage').classList.toggle('hide',ok);if(!ok){$('workMessage').textContent='AI Work Desk pending details are not published. The queue may contain work; unavailable is not zero.';return}for(const item of w.items.slice(0,150)){addRow(body,[item.priority||'—',el('span',(item.title||'Untitled')+' · '+(item.summary||'')),item.stage||'—',item.category||'—',dateStr(item.updated_utc)])}if(!w.items.length)empty(body,5,'No pending items');}
-function render(data){if(!data||data.schema!==1||!Array.isArray(data.sites)||!Array.isArray(data.jobs)||!data.sites.every(x=>typeof x.app==='string'))throw Error('Invalid health snapshot schema');current=data;const total=data.sites.length,healthy=data.sites.filter(s=>s.state==='healthy').length,review=data.sites.filter(s=>s.state==='review'||s.state==='slow').length,errors=total-healthy-review;const jobs=data.jobs||[],withHistory=jobs.filter(j=>j.runs?.length),success=withHistory.filter(j=>j.runs[0].status===1).length,failed=withHistory.filter(j=>j.runs[0].status===0).length,other=withHistory.length-success-failed; $('healthy').textContent=healthy;$('healthyFoot').textContent=total+' endpoints checked';$('review').textContent=review;$('errors').textContent=errors;$('jobs').textContent=success+' / '+withHistory.length;$('jobsFoot').textContent='Succeeded · '+failed+' latest failure(s)';$('siteTotal').textContent=total+' monitored';arcRing('donutArcs',[[palette.healthy,healthy],[palette.review,review],[palette.error,errors]]);$('donutPct').textContent=total?Math.round(100*healthy/total)+'%':'—';legend('donutKey',[['Healthy',healthy,palette.healthy],['Review / slow',review,palette.review],['Error',errors,palette.error]]);arcRing('sqlArcs',[[palette.succeeded,success],[palette.failed,failed],[palette.other,other]]);$('sqlPct').textContent=withHistory.length?Math.round(100*success/withHistory.length)+'%':'—';legend('sqlKey',[['Succeeded',success,palette.succeeded],['Failed',failed,palette.failed],['Other',other,palette.other],['No history',jobs.length-withHistory,'#D2D9E7']]);const sorted=[...data.sites].sort((a,b)=>b.elapsed_ms-a.elapsed_ms).slice(0,7),max=Math.max(1,...sorted.map(x=>x.elapsed_ms));const bars=$('latencyBars');bars.replaceChildren();for(const s of sorted){const row=el('div',null,'barrow'),track=el('div',null,'bartrack'),fill=el('div',null,'barfill');fill.style.width=Math.max(2,100*s.elapsed_ms/max)+'%';track.append(fill);row.append(el('span',s.app,'barlabel'),track,el('span',fmt(s.elapsed_ms),'barval'));row.title=s.app+' · '+s.elapsed_ms+' ms';bars.append(row)}const select=$('trendApp'),old=select.value||selectedApp;select.replaceChildren();for(const s of [...data.sites].sort((a,b)=>a.app.localeCompare(b.app))){const o=el('option',s.app);o.value=s.app;select.append(o)}select.value=data.sites.some(s=>s.app===old)?old:(sorted[0]?.app||data.sites[0]?.app||'');selectedApp=select.value;trend(data.sites.find(s=>s.app===selectedApp));renderSites();renderJobs();renderWork();renderAttention();updateFreshness();}
+function render(data){if(!data||data.schema!==1||!Array.isArray(data.sites)||!Array.isArray(data.jobs)||!data.sites.every(x=>typeof x.app==='string'))throw Error('Invalid health snapshot schema');current=data;const total=data.sites.length,healthy=data.sites.filter(s=>s.state==='healthy').length,review=data.sites.filter(s=>s.state==='review'||s.state==='slow').length,errors=total-healthy-review;const jobs=data.jobs||[],withHistory=jobs.filter(j=>j.runs?.length),success=withHistory.filter(j=>j.runs[0].status===1).length,failed=withHistory.filter(j=>j.runs[0].status===0).length,other=withHistory.length-success-failed; $('healthy').textContent=healthy;$('healthyFoot').textContent=total+' endpoints checked';$('review').textContent=review;$('errors').textContent=errors;$('jobs').textContent=success+' / '+withHistory.length;$('jobsFoot').textContent='Succeeded · '+failed+' latest failure(s)';$('siteTotal').textContent=total+' monitored';arcRing('donutArcs',[[palette.healthy,healthy],[palette.review,review],[palette.error,errors]]);$('donutPct').textContent=total?Math.round(100*healthy/total)+'%':'—';legend('donutKey',[['Healthy',healthy,palette.healthy],['Review / slow',review,palette.review],['Error',errors,palette.error]]);arcRing('sqlArcs',[[palette.succeeded,success],[palette.failed,failed],[palette.other,other]]);$('sqlPct').textContent=withHistory.length?Math.round(100*success/withHistory.length)+'%':'—';legend('sqlKey',[['Succeeded',success,palette.succeeded],['Failed',failed,palette.failed],['Other',other,palette.other],['No history',jobs.length-withHistory,'#D2D9E7']]);const sorted=[...data.sites].sort((a,b)=>b.elapsed_ms-a.elapsed_ms).slice(0,7),max=Math.max(1,...sorted.map(x=>x.elapsed_ms));const bars=$('latencyBars');bars.replaceChildren();for(const s of sorted){const row=el('div',null,'barrow'),track=el('div',null,'bartrack'),fill=el('div',null,'barfill');fill.style.width=Math.max(2,100*s.elapsed_ms/max)+'%';track.append(fill);row.append(el('span',s.app,'barlabel'),track,el('span',fmt(s.elapsed_ms),'barval'));row.title=s.app+' · '+s.elapsed_ms+' ms';bars.append(row)}const select=$('trendApp'),old=select.value||selectedApp;select.replaceChildren();for(const s of [...data.sites].sort((a,b)=>a.app.localeCompare(b.app))){const o=el('option',s.app);o.value=s.app;select.append(o)}select.value=data.sites.some(s=>s.app===old)?old:(sorted[0]?.app||data.sites[0]?.app||'');selectedApp=select.value;trend(data.sites.find(s=>s.app===selectedApp));renderSites();renderJobs();renderWork();renderAttention();renderOverviewMetrics();updateFreshness();}
 function updateFreshness(){if(!current)return;const then=new Date(current.collected_utc).getTime(),delta=(Date.now()-then)/60000,stale=!Number.isFinite(delta)||delta< -2||delta>Number(current.stale_after_minutes||45);$('liveDot').className='live-dot '+(stale?'stale':'fresh');$('healthLabel').textContent=stale?'STALE SNAPSHOT':'LATEST PUBLISHED';$('collectionTime').textContent=dateStr(current.collected_utc);const notice=$('notice');notice.className='notice '+(stale?'':'ok');notice.textContent=stale?'Historical snapshot: collected '+dateStr(current.collected_utc)+'. Data is visible but must not be treated as current health.':'Latest published reading collected '+dateStr(current.collected_utc)+'. The dashboard checks for new published data every minute.';}
 async function refresh(silent){try{let response;try{response=await fetch('https://raw.githubusercontent.com/sgurovadm/app100-health/health-data/snapshot.json?v='+Date.now(),{cache:'no-store',mode:'cors'});if(!response.ok)throw Error('HTTP '+response.status)}catch(remoteError){response=await fetch('./snapshot.json?v='+Date.now(),{cache:'no-store'});if(!response.ok)throw remoteError}const next=await response.json();if(!current||new Date(next.collected_utc).getTime()>new Date(current.collected_utc).getTime())render(next);else updateFreshness();receivedAt=Date.now()}catch(e){if(!silent){$('notice').className='notice fail';$('notice').textContent='Unable to retrieve snapshot.json ('+e.message+'). Showing the last available verified snapshot.'}}}
 for(const id of ['siteSearch','siteState','siteSort'])$(id).addEventListener(id==='siteSearch'?'input':'change',renderSites);for(const id of ['jobSearch','jobFilter'])$(id).addEventListener(id==='jobSearch'?'input':'change',renderJobs);$('trendApp').addEventListener('change',()=>{selectedApp=$('trendApp').value;trend(current.sites.find(s=>s.app===selectedApp))});$('reload').addEventListener('click',()=>refresh(false));
