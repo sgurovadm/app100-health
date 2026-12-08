@@ -181,16 +181,17 @@ body.locked .shell{display:none}#authGate input:focus-visible{outline:3px solid 
  <form id="authForm" style="width:min(440px,100%);background:#fff;border:1px solid #e5eaf3;border-radius:16px;padding:28px;box-shadow:0 18px 70px #17177722">
   <div style="font-weight:900;color:#171777;font-size:24px;margin-bottom:10px">◈ APP100 Private Dashboard</div>
   <h1 id="authTitle" style="font-size:16px;margin:0 0 8px">GitHub repository access</h1>
-  <p style="font-size:12px;color:#69758d;line-height:1.6">Paste a <strong>fine-grained GitHub token</strong> limited to <strong>sgurovadm/app100_operations</strong>, with <strong>Contents: Read-only</strong>. The token stays in this browser tab's memory; it is sent only to api.github.com and is not saved.</p>
+  <p style="font-size:12px;color:#69758d;line-height:1.6">Paste a <strong>fine-grained GitHub token</strong> limited to <strong>sgurovadm/app100_operations</strong>, with <strong>Contents: Read-only</strong>. The token is sent only to api.github.com. If you choose Remember this browser, it is saved in this browser's local storage until you forget it.</p>
   <label for="authToken" style="display:block;margin:16px 0 6px;font-weight:700;font-size:12px">Read-only token</label>
   <input id="authToken" type="password" required autocomplete="off" spellcheck="false" placeholder="github_pat_..." style="width:100%;padding:11px;border:1px solid #d8dfeb;border-radius:8px" />
+  <label style="display:flex;align-items:center;gap:9px;margin-top:14px;font-size:12px;cursor:pointer"><input id="rememberBrowser" type="checkbox" checked style="accent-color:#0808EE;width:15px;height:15px"> Remember this browser</label>
   <button class="button primary" type="submit" style="width:100%;margin-top:12px">Unlock dashboard</button>
   <div id="authError" role="alert" style="min-height:22px;color:#b32937;margin-top:10px;font-size:12px"></div>
-  <p style="font-size:11px;color:#69758d;line-height:1.5;margin-bottom:0">No payment information or separate identity service required. Access ends when this page is closed. GitHub controls repository permissions.</p>
+  <p style="font-size:11px;color:#69758d;line-height:1.5;margin-bottom:0">Only enable remembering on a trusted personal device. Browser storage is not encrypted, and anyone with access to your browser profile may be able to retrieve the token.</p>
  </form>
 </div>
 <div class="shell">
-<header class="mast"><div class="brand"><div class="brandmark">◈</div><div><div class="eyebrow">Infrastructure intelligence</div><h1>APP100 · Private Operations Command Center</h1></div></div><div class="toolbar"><span class="chip"><span id="liveDot" class="live-dot"></span><span id="healthLabel">Snapshot loading</span></span><span id="collectionTime" class="chip">—</span><button class="button primary" id="reload">↻ Refresh data</button></div></header>
+<header class="mast"><div class="brand"><div class="brandmark">◈</div><div><div class="eyebrow">Infrastructure intelligence</div><h1>APP100 · Private Operations Command Center</h1></div></div><div class="toolbar"><span class="chip"><span id="liveDot" class="live-dot"></span><span id="healthLabel">Snapshot loading</span></span><span id="collectionTime" class="chip">—</span><button class="button primary" id="reload">↻ Refresh data</button><button class="button" id="forgetDevice" type="button" title="Forget saved credentials and lock dashboard">Forget this browser</button></div></header>
 <div class="notice" id="notice" role="status" aria-live="polite">Loading verified APP100 readings.</div>
 <nav class="tabnav" role="tablist" aria-label="Operations areas">
 <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="overview">Dashboard</button>
@@ -228,7 +229,18 @@ body.locked .shell{display:none}#authGate input:focus-visible{outline:3px solid 
 'use strict';
 const $=id=>document.getElementById(id);
 const palette={healthy:'#09C698',review:'#E5A43B',slow:'#E5A43B',error:'#DC4B58',succeeded:'#09C698',failed:'#DC4B58',other:'#9DA9BE'};
-let current=null,receivedAt=null,selectedApp='',feedError='',authToken='';
+const TOKEN_STORAGE_KEY='app100-private-health:github-readonly-token:v1';
+let current=null,receivedAt=null,selectedApp='',feedError='',authToken='',rememberRequested=false;
+function forgetToken(){
+ authToken='';rememberRequested=false;
+ try{localStorage.removeItem(TOKEN_STORAGE_KEY)}catch(_){}
+ $('authToken').value='';$('rememberBrowser').checked=false;
+}
+function lockDashboard(message){
+ forgetToken();current=null;document.body.classList.add('locked');
+ $('authGate').style.display='grid';$('authError').textContent=message||'';
+}
+
 let selectedTab='overview',sitePage=0,jobPage=0;
 const pageSize=()=>Math.max(2,Math.min(12,Math.floor((window.innerHeight-290)/34)));
 function activateTab(tab){
@@ -320,10 +332,16 @@ async function refresh(silent){
   if(!next||next.schema!==1||!Array.isArray(next.sites)||!Array.isArray(next.jobs))throw Error('Invalid private health snapshot schema');
   if(!current||new Date(next.collected_utc).getTime()>new Date(current.collected_utc).getTime())render(next);
   receivedAt=Date.now();feedError='';updateFreshness();
+  if(rememberRequested){
+   try{localStorage.setItem(TOKEN_STORAGE_KEY,authToken)}
+   catch(_){$('notice').className='notice fail';$('notice').textContent='Browser storage is blocked; the token will be forgotten when you close this page.'}
+  }else{
+   try{localStorage.removeItem(TOKEN_STORAGE_KEY)}catch(_){}
+  }
   document.body.classList.remove('locked');$('authGate').style.display='none';$('authToken').value='';$('authError').textContent='';
  }catch(e){
   if(document.body.classList.contains('locked')){$('authError').textContent='Cannot load private data: '+e.message+'. Check token scope, expiry and repository access.';return}
-  if(/HTTP 401|HTTP 403|HTTP 404/.test(e.message)){authToken='';current=null;document.body.classList.add('locked');$('authGate').style.display='grid';$('authError').textContent='GitHub denied access ('+e.message+'). Enter a valid read-only token.';return}
+  if(/HTTP 401|HTTP 403|HTTP 404/.test(e.message)){lockDashboard('GitHub denied access ('+e.message+'). Enter a valid read-only token.');return}
   feedError='Private health feed unavailable ('+e.message+'). Displaying the last verified reading.';
   $('notice').className='notice fail';$('notice').textContent=feedError;$('healthLabel').textContent='FEED DISCONNECTED';$('liveDot').className='live-dot stale';
  }
@@ -332,11 +350,15 @@ $('authForm').addEventListener('submit',async e=>{
  e.preventDefault();
  const val=$('authToken').value.trim();
  if(!val){$('authError').textContent='Enter a token.';return}
- authToken=val;$('authError').textContent='Validating read-only repository access...';
+ authToken=val;rememberRequested=$('rememberBrowser').checked;
+ $('authError').textContent='Validating read-only repository access...';
  await refresh(false);
  if(document.body.classList.contains('locked'))authToken='';
 });
 
+$('forgetDevice').addEventListener('click',()=>{
+ lockDashboard('Saved credentials cleared from this browser. Enter a token to sign in again.');
+});
 for(const id of ['siteSearch','siteState','siteSort'])$(id).addEventListener(id==='siteSearch'?'input':'change',renderSites);for(const id of ['jobSearch','jobFilter'])$(id).addEventListener(id==='jobSearch'?'input':'change',renderJobs);$('trendApp').addEventListener('change',()=>{selectedApp=$('trendApp').value;trend(current.sites.find(s=>s.app===selectedApp))});$('reload').addEventListener('click',()=>refresh(false));
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>activateTab(b.dataset.tab)));
 document.querySelectorAll('.sub').forEach(b=>b.addEventListener('click',()=>activateTab(b.dataset.view)));
@@ -350,5 +372,10 @@ $('siteSort').addEventListener('change',()=>sitePage=0);
 $('jobSearch').addEventListener('input',()=>jobPage=0);
 $('jobFilter').addEventListener('change',()=>jobPage=0);
 window.addEventListener('resize',()=>{renderSites();renderJobs()});
-activateTab('overview');setInterval(()=>refresh(true),120000);setInterval(updateFreshness,30000);
+activateTab('overview');
+try{
+ const remembered=localStorage.getItem(TOKEN_STORAGE_KEY);
+ if(remembered){authToken=remembered;rememberRequested=true;$('authError').textContent='Restoring saved access...';refresh(false)}
+}catch(_){$('authError').textContent='Persistent browser storage is unavailable. Enter a token to unlock.'}
+setInterval(()=>refresh(true),120000);setInterval(updateFreshness,30000);
 </script></body></html>
