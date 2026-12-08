@@ -113,6 +113,7 @@ async function imageResult(n,request,x,generation){
   if(msgs.some(t=>t==='APP100_RENDER_GATEWAY_TIMEOUT corporate '+request.layout_id))throw Error('The corporate dashboard renderer exceeded the IIS gateway timeout. APP100 is configured to prefer a verified local IIS route; retry after server validation.');
   if(msgs.some(t=>t==='APP100_RENDER_ROUTE_NOT_INSTALLED service_layout'))throw Error('Service Layout Studio read-only render endpoint is not installed on IIS yet. The existing application is unchanged.');
   if(msgs.some(t=>t==='APP100_RENDER_AUTH_REQUIRED service_layout'))throw Error('Service Layout Studio denied the APP100 renderer identity. Its Windows-cookie access policy must authorize a dedicated read-only rendering route; the app was not changed.');
+  if(msgs.some(t=>t.startsWith('APP100_RENDER_AUTH_REQUIRED grid ')))throw Error('Grid IIS returned HTTP 403 to the APP100 renderer Windows identity. The Grid page was not captured. An IIS administrator must verify effective Windows authentication and authorize the rendering identity or provide an approved domain render account.');
   if(msgs.some(t=>t.startsWith('APP100_RENDER_FAILED')))throw Error('APP100 renderer could not capture that application.');
   const ready=msgs.map(t=>/^APP100_RENDER_READY ([a-z0-9_]+) (\d+) ([a-f0-9]{64}) (\d+)$/.exec(t)).find(Boolean);
   if(generation!==renderGeneration)return;
