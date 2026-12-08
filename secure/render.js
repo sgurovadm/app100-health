@@ -118,6 +118,10 @@ document.getElementById('renderForm').addEventListener('submit',async e=>{
  }catch(err){reply.textContent='Render unavailable: '+err.message;reply.classList.add('error')}
  finally{rendering=false;document.getElementById('renderSend').disabled=false}
 });
+document.getElementById('renderShowAccess').addEventListener('click',()=>{
+ document.getElementById('renderCredentials').hidden=false;
+ document.getElementById('renderAccessToken').focus();
+});
 document.getElementById('renderTokenReplace').addEventListener('click',()=>{
  renderAccessToken='';
  document.getElementById('renderAccessToken').value='';
