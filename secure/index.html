@@ -279,6 +279,8 @@ body.render-modal-open{overflow:hidden}
 .render-token-row{display:flex;gap:6px}
 .render-token-row input{flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:7px;padding:8px;font:inherit}
 .render-access-link{border:0;background:transparent;padding:2px;color:#0808ee;text-decoration:underline;font:inherit;font-weight:700}
+
+.render-credentials a{color:#0808EE;text-decoration:underline;font-weight:700}
 </style></head>
 <body class="locked">
 <div id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle" style="position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:20px;background:#f3f6fb">
@@ -337,7 +339,7 @@ body.render-modal-open{overflow:hidden}
 <div id="renderCredentials" class="render-credentials" hidden>
 <label for="renderAccessToken">Render access token (session only)</label>
 <div class="render-token-row"><input id="renderAccessToken" type="password" autocomplete="off" spellcheck="false" placeholder="GitHub token with Issues: Read/write"><button type="button" class="button" id="renderTokenReplace" title="Clear render token">Clear</button></div>
-<div class="subtle">Use a fine-grained token for sgurovadm/app100_operations with Issues: Read/write only. The health token remains read-only; the render token stays in memory.</div>
+<div class="subtle" id="renderHelpText">Rendering needs a separate fine-grained token for <strong>sgurovadm/app100_operations</strong> with <strong>Issues: Read/write</strong>. The health token stays read-only; the render token stays in memory for this session. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Create render token ↗</a></div>
 </div>
 <div class="subtle render-help">Rendering requires Issues: Read/write on the private repository. <button type="button" class="render-access-link" id="renderShowAccess">Change render access</button></div>
 </section></div></div></main><div class="footer">Health data is read-only · Private rendering uses APP100 · No deployment</div>
