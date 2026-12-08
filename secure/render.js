@@ -3,7 +3,7 @@ const aliases={
 corporate:'corporate dashboard|corporate dashboards|corporate',aging_desk_app:'aging desk|aging dashboard|aging',aiworkdesk:'ai work desk|aiworkdesk|work desk',
 budget_dashboard:'budget dashboard|budget',generative_ns_query:'generative ns query|ns query',grid_dashboard_kpi:'grid dashboard kpi|grid kpi',
 grid:'grid reliability|grid dashboard',metadata_discovery_app:'metadata discovery',powerconnectapi:'power connect api|powerconnectapi',
-scc_log:'scc log',service_layout_app:'service layout app',service_layout:'service layout',
+scc_log:'scc log',service_layout_app:'service layout app',service_layout:'service layout studio|service_layout_studio|service layout',
 studio:'dashboard ai studio|ai studio|studio',transformer_bank:'transformer bank',transformers_app:'transformers app|transformer lifecycle|transformers',
 universal_constructor:'universal constructor',universal_discovery_app:'universal discovery',uwpc:'uwpc'};
 function parseRender(q){
@@ -108,6 +108,7 @@ async function imageResult(n,request,x,generation){
   if(document.body.classList.contains('locked'))throw Error('Authentication ended.');
   const all=await api('/issues/'+n+'/comments?per_page=100','GET');
   const msgs=all.filter(c=>c.user?.login==='github-actions[bot]').map(c=>c.body||'');
+  if(msgs.some(t=>t==='APP100_RENDER_AUTH_REQUIRED service_layout'))throw Error('Service Layout Studio denied the APP100 renderer identity. Its Windows-cookie access policy must authorize a dedicated read-only rendering route; the app was not changed.');
   if(msgs.some(t=>t.startsWith('APP100_RENDER_FAILED')))throw Error('APP100 renderer could not capture that application.');
   const ready=msgs.map(t=>/^APP100_RENDER_READY ([a-z0-9_]+) (\d+) ([a-f0-9]{64}) (\d+)$/.exec(t)).find(Boolean);
   if(generation!==renderGeneration)return;
