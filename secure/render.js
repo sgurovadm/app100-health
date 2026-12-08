@@ -1,0 +1,86 @@
+'use strict';
+const aliases={
+corporate:'corporate dashboard|corporate dashboards|corporate',aging_desk_app:'aging desk|aging dashboard|aging',aiworkdesk:'ai work desk|aiworkdesk|work desk',
+budget_dashboard:'budget dashboard|budget',generative_ns_query:'generative ns query|ns query',grid_dashboard_kpi:'grid dashboard kpi|grid kpi',
+grid:'grid reliability|grid dashboard',metadata_discovery_app:'metadata discovery',powerconnectapi:'power connect api|powerconnectapi',
+scc_log:'scc log',service_layout_app:'service layout app',service_layout:'service layout',
+studio:'dashboard ai studio|ai studio|studio',transformer_bank:'transformer bank',transformers_app:'transformers app|transformer lifecycle|transformers',
+universal_constructor:'universal constructor',universal_discovery_app:'universal discovery',uwpc:'uwpc'};
+function parseRender(q){
+ const low=q.toLowerCase().replace(/[_-]/g,' ').replace(/\s+/g,' ');
+ const found=[];
+ for(const [app,phrase] of Object.entries(aliases)){
+  const match=phrase.split('|').find(p=>new RegExp('(^|[^a-z0-9])'+p+'(?=$|[^a-z0-9])').test(low));
+  if(match)found.push({app,length:match.length});
+ }
+ found.sort((a,b)=>b.length-a.length);
+ if(found.length>1&&found[0].length===found[1].length)throw Error('Name one application unambiguously.');
+ const match=low.match(/\b(?:layout|version|v)\s*#?\s*(\d{1,6})\b/);
+ const layout=match?Number(match[1]):0,app=found[0]?.app||(layout?'corporate':null);
+ if(!app)throw Error('Name the application, for example: Show AI Work Desk.');
+ if(layout&&app!=='corporate')throw Error('Saved version PNG is registered for corporate only; ask to show the application.');
+ return {schema:1,action:'render',app,layout_id:layout,query:q};
+}
+function bubble(text,cls='assistant'){
+ const x=document.createElement('div');x.className='render-bubble '+cls;x.textContent=text;
+ document.getElementById('renderChat').append(x);x.scrollIntoView({block:'nearest'});return x;
+}
+async function api(route,method,body){
+ const r=await fetch('https://api.github.com/repos/sgurovadm/app100_operations'+route,{
+  method,cache:'no-store',headers:{Accept:'application/vnd.github+json','Authorization':'Bearer '+authToken,'X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/json'}:{})},
+  ...(body?{body:JSON.stringify(body)}:{})});
+ if(!r.ok)throw Error('GitHub HTTP '+r.status+(r.status===403?' — authorize Issues: Read/write on the private repository':''));
+ return r.json();
+}
+async function imageResult(n,request,x){
+ for(let attempt=0;attempt<120;attempt++){
+  if(document.body.classList.contains('locked'))throw Error('Authentication ended.');
+  const all=await api('/issues/'+n+'/comments?per_page=100','GET');
+  const msgs=all.filter(c=>c.user?.login==='github-actions[bot]').map(c=>c.body||'');
+  if(msgs.some(t=>t.startsWith('APP100_RENDER_FAILED')))throw Error('APP100 renderer could not capture that application.');
+  const ready=msgs.map(t=>/^APP100_RENDER_READY ([a-z0-9_]+) (\d+) ([a-f0-9]{64}) (\d+)$/.exec(t)).find(Boolean);
+  if(ready){
+   const [,app,id,hash,count]=ready,num=Number(count);
+   if(app!==request.app||Number(id)!==request.layout_id||num<1||num>34)throw Error('Render response mismatch.');
+   const parts=new Map(),pattern=new RegExp('^APP100_RENDER_PART '+hash+' (\\d+)/(\\d+)\\n([A-Za-z0-9+/=]+)$');
+   for(const msg of msgs){const m=pattern.exec(msg);if(!m)continue;
+    const index=Number(m[1]);
+    if(Number(m[2])!==num||index<1||index>num)throw Error('Invalid PNG segment.');
+    if(parts.has(index)&&parts.get(index)!==m[3])throw Error('Conflicting PNG segment.');
+    parts.set(index,m[3]);
+   }
+   if(parts.size!==num)throw Error('Incomplete PNG segments.');
+   const bytes=Array.from({length:num},(_,i)=>atob(parts.get(i+1))).join('');
+   if(bytes.length<1024||bytes.length>1572864||bytes.slice(0,8)!=='\x89PNG\r\n\x1a\n')throw Error('Invalid PNG header or size.');
+   const data=Uint8Array.from(bytes,c=>c.charCodeAt(0));
+   const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data))).map(i=>i.toString(16).padStart(2,'0')).join('');
+   if(sha!==hash)throw Error('PNG hash verification failed.');
+   const url=URL.createObjectURL(new Blob([data],{type:'image/png'}));
+   x.textContent='Rendered '+app+(request.layout_id?' · version '+request.layout_id:'');
+   const img=document.createElement('img');img.className='render-preview';img.alt='APP100 live '+app+' screenshot';img.src=url;
+   img.addEventListener('click',()=>img.classList.toggle('expanded'));x.append(img);x.scrollIntoView({block:'nearest'});
+   return;
+  }
+  x.textContent='Rendering '+request.app+' on APP100…';
+  await new Promise(done=>setTimeout(done,6000));
+ }
+ throw Error('Render result was not returned.');
+}
+let rendering=false;
+document.getElementById('renderForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(rendering||!authToken)return;
+ const input=document.getElementById('renderQuestion'),q=input.value.trim();if(!q)return;
+ let request;try{request=parseRender(q)}catch(err){bubble(err.message,'assistant error');return}
+ bubble(q,'user');input.value='';const reply=bubble('Submitting private render request…');
+ rendering=true;document.getElementById('renderSend').disabled=true;
+ try{
+  const issue=await api('/issues','POST',{title:'APP100 render: '+request.app,body:JSON.stringify(request)});
+  if(!Number.isSafeInteger(issue.number)||issue.number<=0)throw Error('Missing request ID.');
+  await imageResult(issue.number,request,reply);
+ }catch(err){reply.textContent='Render unavailable: '+err.message;reply.classList.add('error')}
+ finally{rendering=false;document.getElementById('renderSend').disabled=false}
+});
+document.getElementById('renderQuestion').addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.getElementById('renderForm').requestSubmit()}
+});
