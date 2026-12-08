@@ -139,11 +139,11 @@ body{min-width:320px}
 <nav class="tabnav" role="tablist" aria-label="Operations areas">
 <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="overview">Dashboard</button>
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="jobs">SQL Jobs</button>
-<button type="button" class="tab" role="tab" aria-selected="false" data-tab="ssis">SSIS</button>
+<button type="button" class="tab" role="tab" aria-selected="false" data-tab="iis">IIS</button>
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="printing">Printing</button>
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="workdesk">AI Work Desk</button>
 </nav>
-<main class="tabhost"><div class="tabpage active" id="tab-overview" role="tabpanel"><div class="subnav" role="group" aria-label="Dashboard view"><button type="button" class="sub active" data-view="overview">Overview</button><button type="button" class="sub" data-view="iis">IIS applications</button><button type="button" class="sub" data-view="latency">Response times</button></div><section class="cards" aria-label="Health indicators">
+<main class="tabhost"><div class="tabpage active" id="tab-overview" role="tabpanel"><div class="subnav" role="group" aria-label="Dashboard view"><button type="button" class="sub active" data-view="overview">Overview</button><button type="button" class="sub" data-view="latency">Response times</button></div><section class="cards" aria-label="Health indicators">
 <div class="card ok"><div class="label">IIS healthy</div><div class="value ok-text" id="healthy">—</div><div class="foot" id="healthyFoot">HTTP checks</div></div>
 <div class="card review"><div class="label">Requires review</div><div class="value warn-text" id="review">—</div><div class="foot">Auth, redirect or slow</div></div>
 <div class="card error"><div class="label">IIS errors</div><div class="value err-text" id="errors">—</div><div class="foot">Failed content / HTTP check</div></div>
@@ -162,12 +162,7 @@ body{min-width:320px}
 <section class="panel wide"><div class="panelhead"><div><h2>IIS application inventory</h2><div class="subtle">All monitored endpoints · historical sparklines are per-app scaled</div></div><div class="controls"><input class="filter search" id="siteSearch" type="search" placeholder="Find application…" aria-label="Search IIS apps"><select class="filter" id="siteState"><option value="">All states</option><option value="healthy">Healthy</option><option value="review">Review</option><option value="slow">Slow</option><option value="error">Error</option></select><select class="filter" id="siteSort"><option value="state">Issues first</option><option value="latency">Slowest first</option><option value="name">Name A–Z</option></select><span class="subtle" id="siteShowing"></span></div></div><div class="tablewrap"><table class="table"><thead><tr><th>Application</th><th>Status</th><th>HTTP</th><th>Latest</th><th>Recent latency</th></tr></thead><tbody id="siteRows"></tbody></table></div><div class="pager"><button type="button" id="sitePrev" class="button">◀ Prev</button><span id="sitePage" aria-live="polite">Page 1</span><button type="button" id="siteNext" class="button">Next ▶</button></div></section>
 </div></div><div class="tabpage" id="tab-jobs" role="tabpanel"><div class="subnav" role="group" aria-label="SQL Jobs view"><button type="button" class="sub" data-view="sql">Outcomes</button><button type="button" class="sub active" data-view="jobs">Execution history</button></div><div class="layout">
 <section class="panel wide"><div class="panelhead"><div><h2>SQL Agent · execution history</h2><div class="subtle">Up to 15 retained records per job · newest at left · not a live run-state query</div></div><div class="controls"><input id="jobSearch" class="filter search" type="search" placeholder="Find SQL job…" aria-label="Search SQL jobs"><select class="filter" id="jobFilter"><option value="">All jobs</option><option value="failed">Failed latest</option><option value="success">Succeeded latest</option><option value="empty">No history</option></select><span class="subtle" id="jobShowing"></span></div></div><div class="tablewrap"><table class="table"><thead><tr><th>SQL Agent job</th><th>Recent runs</th><th>Latest status</th><th>Latest start (APP100)</th><th>Duration</th></tr></thead><tbody id="jobRows"></tbody></table></div><div class="pager"><button type="button" id="jobPrev" class="button">◀ Prev</button><span id="jobPage" aria-live="polite">Page 1</span><button type="button" id="jobNext" class="button">Next ▶</button></div></section>
-</div></div><div class="tabpage" id="tab-ssis" role="tabpanel">
-<div class="layout"><section class="panel wide"><div class="panelhead"><div><h2>SSIS · integration monitoring</h2><div class="subtle">Package/catalog execution data not yet available; existing SQL Agent job summaries are shown separately.</div></div><span class="chip" id="ssisSource">SSISDB feed unavailable</span></div>
-<div class="special-stats"><div class="special-kpi"><div class="label">Verified SSIS packages</div><div class="value">—</div><div class="foot">No SSISDB collection</div></div><div class="special-kpi"><div class="label">Package executions</div><div class="value">—</div><div class="foot">Not measured</div></div><div class="special-kpi"><div class="label">Associated SQL jobs</div><div id="ssisCandidates" class="value">—</div><div class="foot">Names suggest integration; unverified</div></div></div>
-<div class="panelhead"><div><h2>Integration-related SQL Agent jobs</h2><div class="subtle">Matched by job name only. These are NOT verified SSIS package runs.</div></div></div>
-<div class="tablewrap"><table class="table"><thead><tr><th>SQL Agent job</th><th>Last result</th><th>Last start</th><th>Duration</th></tr></thead><tbody id="ssisRows"></tbody></table></div><div class="pager"><button type="button" id="ssisPrev" class="button">◀ Prev</button><span id="ssisPage" aria-live="polite">Page 1</span><button type="button" id="ssisNext" class="button">Next ▶</button></div></section></div></div>
-<div class="tabpage" id="tab-printing" role="tabpanel"><div class="layout"><section class="panel wide"><div class="panelhead"><div><h2>Printing &amp; scheduled exports</h2><div class="subtle">Known rendering/export SQL jobs. Physical printer queues and spooler status are not monitored.</div></div><span class="chip" id="printSource">Export jobs only</span></div>
+</div></div><div class="tabpage" id="tab-printing" role="tabpanel"><div class="layout"><section class="panel wide"><div class="panelhead"><div><h2>Printing &amp; scheduled exports</h2><div class="subtle">Known rendering/export SQL jobs. Physical printer queues and spooler status are not monitored.</div></div><span class="chip" id="printSource">Export jobs only</span></div>
 <div class="special-stats"><div class="special-kpi"><div class="label">Print spooler</div><div class="value">—</div><div class="foot">No spooler telemetry</div></div><div class="special-kpi"><div class="label">Printer queue</div><div class="value">—</div><div class="foot">Not measured</div></div><div class="special-kpi"><div class="label">Known export jobs</div><div class="value" id="printCount">—</div><div class="foot">SQL Agent records</div></div></div>
 <div class="panelhead"><div><h2>Report, PNG, and Excel generation</h2><div class="subtle">SQL Agent outcomes; a successful job does not confirm delivery or physical printing.</div></div></div>
 <div class="tablewrap"><table class="table"><thead><tr><th>Report/export job</th><th>Latest result</th><th>Last start</th><th>Duration</th></tr></thead><tbody id="printRows"></tbody></table></div><div class="pager"><button type="button" id="printPrev" class="button">◀ Prev</button><span id="printPage" aria-live="polite">Page 1</span><button type="button" id="printNext" class="button">Next ▶</button></div></section></div></div>
@@ -181,16 +176,16 @@ const BOOTSTRAP_SNAPSHOT={"schema":1,"collected_utc":"2026-12-08T03:20:38.952430
 const $=id=>document.getElementById(id);
 const palette={healthy:'#09C698',review:'#E5A43B',slow:'#E5A43B',error:'#DC4B58',succeeded:'#09C698',failed:'#DC4B58',other:'#9DA9BE'};
 let current=null,receivedAt=null,selectedApp='';
-let selectedTab='overview',sitePage=0,jobPage=0,ssisPage=0,printPage=0;
+let selectedTab='overview',sitePage=0,jobPage=0,printPage=0;
 const pageSize=()=>Math.max(2,Math.min(12,Math.floor((window.innerHeight-290)/34)));
 function activateTab(tab){
  selectedTab=tab;
- const group=tab==='iis'||tab==='latency'?'overview':tab==='sql'?'jobs':tab;
+ const group=tab==='latency'?'overview':tab==='sql'?'jobs':tab;
  document.querySelectorAll('.tab').forEach(b=>{const on=b.dataset.tab===group;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1});
  document.querySelectorAll('.tabpage').forEach(p=>p.classList.toggle('active',p.id==='tab-'+tab));
  document.querySelectorAll('.sub').forEach(b=>b.classList.toggle('active',b.dataset.view===tab));
  if(tab==='iis')renderSites();if(tab==='jobs')renderJobs();
- if(tab==='ssis'||tab==='printing')renderSpecial();
+ if(tab==='printing')renderSpecial();
 }
 function paginate(rows,page,body,pageId,prevId,nextId){
  const size=pageSize(),pages=Math.max(1,Math.ceil(rows.length/size)),idx=Math.min(Math.max(0,page),pages-1);
@@ -227,24 +222,15 @@ function renderAttention(){
   b.addEventListener('click',()=>{if(x.kind==='iis'){$('siteSearch').value=x.name;sitePage=0;activateTab('iis')}else{$('jobSearch').value=x.name;jobPage=0;activateTab('jobs')}});dst.append(b)
  }
 }
-function relatedIntegration(j){return /(?:import|delta|replicat|refresh|process|update|gateway|sync|load_)/i.test(j.name)}
 function relatedExport(j){return /(?:email|export|png|report|print|pdf|excel)/i.test(j.name)}
 function renderSpecial(){
  if(!current)return;
- function build(which,matcher,pageVar,bodyId,pageId,prevId,nextId){
-   const all=current.jobs.filter(matcher);const page=paginate(all,pageVar==='ssis'?ssisPage:printPage,$(bodyId),pageId,prevId,nextId);
-   if(pageVar==='ssis')ssisPage=page.idx;else printPage=page.idx;
-   const body=$(bodyId);body.replaceChildren();
-   for(const j of page.subset){const last=j.runs?.[0];const link=el('button',j.name,'linkedjob');link.type='button';link.title='View in SQL Jobs';link.addEventListener('click',()=>{$('jobSearch').value=j.name;jobPage=0;activateTab('jobs')});addRow(body,[link,last?el('span',runName(last.status),'state '+(last.status===1?'healthy':last.status===0?'error':'unknown')):'No retained history',last?.started_local||'—',last?fmt(last.duration_seconds)+' s':'—'])}
-   if(!all.length)empty(body,4,'No matching SQL Agent jobs in this snapshot. Not a verified subsystem status.');
-   return all.length;
- }
- const matches=build('ssis',relatedIntegration,'ssis','ssisRows','ssisPage','ssisPrev','ssisNext');
- $('ssisCandidates').textContent=fmt(matches);
- const exports=build('printing',relatedExport,'printing','printRows','printPage','printPrev','printNext');
- $('printCount').textContent=fmt(exports);
+ const all=current.jobs.filter(relatedExport),page=paginate(all,printPage,$('printRows'),'printPage','printPrev','printNext');
+ printPage=page.idx;const body=$('printRows');body.replaceChildren();
+ for(const j of page.subset){const last=j.runs?.[0],link=el('button',j.name,'linkedjob');link.type='button';link.title='View in SQL Jobs';link.addEventListener('click',()=>{$('jobSearch').value=j.name;jobPage=0;activateTab('jobs')});addRow(body,[link,last?el('span',runName(last.status),'state '+(last.status===1?'healthy':last.status===0?'error':'unknown')):'No retained history',last?.started_local||'—',last?fmt(last.duration_seconds)+' s':'—'])}
+ if(!all.length)empty(body,4,'No matching SQL Agent jobs in this snapshot.');
+ $('printCount').textContent=fmt(all.length);
 }
-
 function renderWork(){const w=current?.workdesk;const table=$('workTable'),body=$('workRows');body.replaceChildren();const ok=w?.status==='available'&&Array.isArray(w.items);$('pending').textContent=ok?fmt(w.pending_count):'—';$('pendingFoot').textContent=ok?'Published approved items':'Feed not connected';$('workStatus').textContent=ok?'Available · '+(w.pending_count??'—')+' pending':'Source unavailable';table.classList.toggle('hide',!ok);$('workMessage').classList.toggle('hide',ok);if(!ok){$('workMessage').textContent='AI Work Desk pending details are not published. The queue may contain work; unavailable is not zero.';return}for(const item of w.items.slice(0,150)){addRow(body,[item.priority||'—',el('span',(item.title||'Untitled')+' · '+(item.summary||'')),item.stage||'—',item.category||'—',dateStr(item.updated_utc)])}if(!w.items.length)empty(body,5,'No pending items');}
 function render(data){if(!data||data.schema!==1||!Array.isArray(data.sites)||!Array.isArray(data.jobs)||!data.sites.every(x=>typeof x.app==='string'))throw Error('Invalid health snapshot schema');current=data;const total=data.sites.length,healthy=data.sites.filter(s=>s.state==='healthy').length,review=data.sites.filter(s=>s.state==='review'||s.state==='slow').length,errors=total-healthy-review;const jobs=data.jobs||[],withHistory=jobs.filter(j=>j.runs?.length),success=withHistory.filter(j=>j.runs[0].status===1).length,failed=withHistory.filter(j=>j.runs[0].status===0).length,other=withHistory.length-success-failed; $('healthy').textContent=healthy;$('healthyFoot').textContent=total+' endpoints checked';$('review').textContent=review;$('errors').textContent=errors;$('jobs').textContent=success+' / '+withHistory.length;$('jobsFoot').textContent='Succeeded · '+failed+' latest failure(s)';$('siteTotal').textContent=total+' monitored';arcRing('donutArcs',[[palette.healthy,healthy],[palette.review,review],[palette.error,errors]]);$('donutPct').textContent=total?Math.round(100*healthy/total)+'%':'—';legend('donutKey',[['Healthy',healthy,palette.healthy],['Review / slow',review,palette.review],['Error',errors,palette.error]]);arcRing('sqlArcs',[[palette.succeeded,success],[palette.failed,failed],[palette.other,other]]);$('sqlPct').textContent=withHistory.length?Math.round(100*success/withHistory.length)+'%':'—';legend('sqlKey',[['Succeeded',success,palette.succeeded],['Failed',failed,palette.failed],['Other',other,palette.other],['No history',jobs.length-withHistory,'#D2D9E7']]);const sorted=[...data.sites].sort((a,b)=>b.elapsed_ms-a.elapsed_ms).slice(0,7),max=Math.max(1,...sorted.map(x=>x.elapsed_ms));const bars=$('latencyBars');bars.replaceChildren();for(const s of sorted){const row=el('div',null,'barrow'),track=el('div',null,'bartrack'),fill=el('div',null,'barfill');fill.style.width=Math.max(2,100*s.elapsed_ms/max)+'%';track.append(fill);row.append(el('span',s.app,'barlabel'),track,el('span',fmt(s.elapsed_ms),'barval'));row.title=s.app+' · '+s.elapsed_ms+' ms';bars.append(row)}const select=$('trendApp'),old=select.value||selectedApp;select.replaceChildren();for(const s of [...data.sites].sort((a,b)=>a.app.localeCompare(b.app))){const o=el('option',s.app);o.value=s.app;select.append(o)}select.value=data.sites.some(s=>s.app===old)?old:(sorted[0]?.app||data.sites[0]?.app||'');selectedApp=select.value;trend(data.sites.find(s=>s.app===selectedApp));renderSites();renderJobs();renderWork();renderSpecial();renderAttention();updateFreshness();}
 function updateFreshness(){if(!current)return;const then=new Date(current.collected_utc).getTime(),delta=(Date.now()-then)/60000,stale=!Number.isFinite(delta)||delta< -2||delta>Number(current.stale_after_minutes||45);$('liveDot').className='live-dot '+(stale?'stale':'fresh');$('healthLabel').textContent=stale?'STALE SNAPSHOT':'LATEST PUBLISHED';$('collectionTime').textContent=dateStr(current.collected_utc);const notice=$('notice');notice.className='notice '+(stale?'':'ok');notice.textContent=stale?'Historical snapshot: collected '+dateStr(current.collected_utc)+'. Data is visible but must not be treated as current health.':'Latest published reading collected '+dateStr(current.collected_utc)+'. The dashboard checks for new published data every minute.';}
@@ -256,8 +242,6 @@ $('sitePrev').addEventListener('click',()=>{sitePage--;renderSites()});
 $('siteNext').addEventListener('click',()=>{sitePage++;renderSites()});
 $('jobPrev').addEventListener('click',()=>{jobPage--;renderJobs()});
 $('jobNext').addEventListener('click',()=>{jobPage++;renderJobs()});
-$('ssisPrev').addEventListener('click',()=>{ssisPage--;renderSpecial()});
-$('ssisNext').addEventListener('click',()=>{ssisPage++;renderSpecial()});
 $('printPrev').addEventListener('click',()=>{printPage--;renderSpecial()});
 $('printNext').addEventListener('click',()=>{printPage++;renderSpecial()});
 $('siteSearch').addEventListener('input',()=>sitePage=0);
