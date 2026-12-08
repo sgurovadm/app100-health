@@ -230,6 +230,24 @@ body.locked .shell{display:none}#authGate input:focus-visible{outline:3px solid 
  .mast .tab{font-size:clamp(9px,2.5vw,11px);padding:6px 1px;min-width:0}
  .mast .icon-action{flex:0 0 28px;min-height:27px;font-size:19px;padding:2px}
 }
+
+/* Render tab, within the same single-viewport mobile app. */
+.mast .tabnav{grid-template-columns:repeat(5,minmax(0,1fr))}
+.render-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:11px}
+.render-form input{border:1px solid #d8dfeb;border-radius:7px;padding:7px;width:90px;min-width:0}
+.render-form .button{padding:8px 12px}
+.render-note{line-height:1.5;max-width:700px}
+.render-link{display:inline-flex;text-decoration:none;align-self:flex-start;margin-top:10px}
+#tab-render .panel{overflow:auto}
+@media(max-width:850px){
+ .mast .tabnav{grid-template-columns:none;display:flex}
+ .mast .tab{font-size:clamp(8px,2.15vw,10px);padding:6px 1px}
+ #tab-render .panel{padding:10px;gap:9px}
+ .render-form{align-items:stretch}
+ .render-form input{width:75px}
+ .render-form .button{flex:1;white-space:nowrap}
+ .render-note{font-size:10px}
+}
 </style></head>
 <body class="locked">
 <div id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle" style="position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:20px;background:#f3f6fb">
@@ -252,6 +270,7 @@ body.locked .shell{display:none}#authGate input:focus-visible{outline:3px solid 
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="jobs">SQL Jobs</button>
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="iis">IIS</button>
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="workdesk">AI Work Desk</button>
+<button type="button" class="tab" role="tab" aria-selected="false" data-tab="render">Render</button>
 </nav><button type="button" class="button icon-action" id="reload" title="Refresh published data" aria-label="Refresh published data">↻</button></div></header>
 <div class="notice" id="notice" role="status" aria-live="polite">Loading verified APP100 readings.</div>
 <main class="tabhost"><div class="tabpage active" id="tab-overview" role="tabpanel"><div class="subnav" role="group" aria-label="Dashboard view"><button type="button" class="sub active" data-view="overview">Overview</button><button type="button" class="sub" data-view="latency">Response times</button></div><section class="cards" aria-label="Health indicators">
@@ -279,7 +298,18 @@ body.locked .shell{display:none}#authGate input:focus-visible{outline:3px solid 
 <section class="panel wide"><div class="panelhead"><div><h2>SQL Agent · execution history</h2><div class="subtle">Up to 15 retained records per job · newest at left · not a live run-state query</div></div><div class="controls"><input id="jobSearch" class="filter search" type="search" placeholder="Find SQL job…" aria-label="Search SQL jobs"><select class="filter" id="jobFilter"><option value="">All jobs</option><option value="failed">Failed latest</option><option value="success">Succeeded latest</option><option value="empty">No history</option></select><span class="subtle" id="jobShowing"></span></div></div><div class="tablewrap"><table class="table"><thead><tr><th>SQL Agent job</th><th>Recent runs</th><th>Latest status</th><th>Latest start (APP100)</th><th>Duration</th></tr></thead><tbody id="jobRows"></tbody></table></div><div class="pager"><button type="button" id="jobPrev" class="button">◀ Prev</button><span id="jobPage" aria-live="polite">Page 1</span><button type="button" id="jobNext" class="button">Next ▶</button></div></section>
 </div></div><div class="tabpage" id="tab-workdesk" role="tabpanel"><div class="layout">
 <section class="panel wide"><div class="panelhead"><div><h2>AI Work Desk · pending queue</h2><div class="subtle">Only an explicitly approved public projection can populate this section.</div></div><span id="workStatus" class="chip">Source unavailable</span></div><div id="workMessage" class="info">No approved public work queue feed is connected. This is not a claim of zero pending work.</div><div id="workTable" class="tablewrap hide"><table class="table"><thead><tr><th>Priority</th><th>Request</th><th>Stage</th><th>Category</th><th>Updated UTC</th></tr></thead><tbody id="workRows"></tbody></table></div></section>
-</div></div></main><div class="footer">Read-only dashboard · Data from separate health-data branch; checks every 2 minutes · No browser credentials or operational commands · Public visibility</div>
+</div></div>
+<div class="tabpage" id="tab-render" role="tabpanel"><div class="layout"><section class="panel wide">
+ <div class="panelhead"><div><h2>Render saved corporate dashboard</h2><div class="subtle">Uses the existing deployed IIS PNG endpoint on APP100. No GitHub-hosted runner minutes.</div></div></div>
+ <form id="renderForm" class="render-form">
+  <label for="renderLayout">Saved layout / version ID</label>
+  <input id="renderLayout" type="number" min="1" max="999999" step="1" inputmode="numeric" value="180" required>
+  <button type="submit" class="button primary">Render live PNG</button>
+ </form>
+ <p class="subtle render-note">Opens an authenticated GitHub request. Submit it to start the existing APP100 self-hosted screenshot job. The completed private PNG appears in that request's Actions run artifacts; no IIS application is deployed.</p>
+ <div id="renderStatus" class="info" role="status" aria-live="polite">Choose a saved layout ID to request a live image.</div>
+ <a class="button render-link" id="renderRuns" href="https://github.com/sgurovadm/app100_operations/actions/workflows/app100-any-layout-live.yml" target="_blank" rel="noopener noreferrer">Open render results ↗</a>
+</section></div></div></main><div class="footer">Read-only dashboard · Data from separate health-data branch; checks every 2 minutes · No browser credentials or operational commands · Public visibility</div>
 </div>
 <script>
 'use strict';
@@ -480,6 +510,21 @@ async function refresh(silent){
  },{passive:true});
  document.addEventListener('touchcancel',reset,{passive:true});
 })();
+
+
+$('renderForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const raw=$('renderLayout').value.trim(),n=Number(raw);
+ if(!/^\\d{1,6}$/.test(raw)||!Number.isSafeInteger(n)||n<1||n>999999){
+  $('renderStatus').textContent='Enter a valid saved layout ID (1–999999).';return;
+ }
+ const title='APP100 snapshot: layout '+n;
+ const body='Live PNG of the exact existing saved layout '+n+' from deployed corporate_dashboards. Read-only render; no deployment.';
+ const url='https://github.com/sgurovadm/app100_operations/issues/new?'+
+  new URLSearchParams({title,body}).toString();
+ $('renderStatus').textContent='Submit the prefilled issue in GitHub to start the APP100 render. The image will be in the matching Actions run artifact.';
+ window.open(url,'_blank','noopener,noreferrer');
+});
 
 $('authForm').addEventListener('submit',async e=>{
  e.preventDefault();
