@@ -515,7 +515,7 @@ async function refresh(silent){
 $('renderForm').addEventListener('submit',e=>{
  e.preventDefault();
  const raw=$('renderLayout').value.trim(),n=Number(raw);
- if(!/^\\d{1,6}$/.test(raw)||!Number.isSafeInteger(n)||n<1||n>999999){
+ if(!/^\d{1,6}$/.test(raw)||!Number.isSafeInteger(n)||n<1||n>999999){
   $('renderStatus').textContent='Enter a valid saved layout ID (1–999999).';return;
  }
  const title='APP100 snapshot: layout '+n;
