@@ -26,7 +26,7 @@
   return originalParse(text);
  };
  const picked=()=>{const v=el('renderCatalogPick').value;return /^\d+$/.test(v)?state.entries[Number(v)]:null;};
- function selectionChanged(){const e=picked(),b=el('renderCatalogUse');b.disabled=!valid(e);b.textContent=e&&!valid(e)?'Source only':'Render selection';if(e&&!valid(e))status('Source-only: '+e.title+' is not a standalone render route.');}
+ function selectionChanged(){const e=picked(),b=el('renderCatalogUse');b.disabled=!e;b.textContent=e&&!valid(e)?'View source':'Render selection';if(e&&!valid(e))status('Source-only: '+e.title+' is not a standalone render route. You can inspect its source.');}
  function filter(){
   const app=el('renderCatalogApp').value,kind=el('renderCatalogKind').value,q=norm(el('renderCatalogSearch').value);
   const items=state.entries.filter(e=>(!app||e.app===app)&&(!kind||e.kind===kind)&&(!q||norm([e.title,e.app,e.source,e.route].join(' ')).includes(q)));
@@ -59,7 +59,11 @@
  el('renderCatalogPick').addEventListener('change',selectionChanged);
  el('renderCatalogRefresh').addEventListener('click',refresh);
  el('renderCatalogUse').addEventListener('click',()=>{
-  const e=picked();if(!valid(e))return;
+  const e=picked();if(!e)return;
+  if(!valid(e)){
+   if(!/^sgurovadm\/[A-Za-z0-9_.-]+$/.test(e.repository||'') || !/^[A-Za-z0-9_./-]+$/.test(e.source||'') || e.source.includes('..')){status('No verified source link available.');return;}
+   window.open('https://github.com/'+e.repository+'/blob/main/'+e.source,'_blank','noopener,noreferrer');return;
+  }
   const q='Show '+e.title+' in '+e.app;state.override={query:q,entry:e};el('renderQuestion').value=q;el('renderForm').requestSubmit();
  });
  function login(){if(authToken&&!state.token){state.token=authToken;refresh();}else if(!authToken&&state.token){state.token='';state.ready=false;state.entries=[];el('renderCatalogPick').replaceChildren(new Option('Unlock to load catalog',''));status('Unlock Health to load the private directory.');}}
