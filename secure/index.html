@@ -269,7 +269,7 @@ body.locked .shell{display:none}#authGate input:focus-visible{outline:3px solid 
 <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="overview">Dashboard</button>
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="jobs">SQL Jobs</button>
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="iis">IIS</button>
-<button type="button" class="tab" role="tab" aria-selected="false" data-tab="workdesk">AI Work Desk</button>
+<button type="button" class="tab" role="tab" aria-selected="false" data-tab="workdesk">Work Desk</button>
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="render">Render</button>
 </nav><button type="button" class="button icon-action" id="reload" title="Refresh published data" aria-label="Refresh published data">↻</button></div></header>
 <div class="notice" id="notice" role="status" aria-live="polite">Loading verified APP100 readings.</div>
@@ -484,7 +484,9 @@ async function refresh(silent){
  document.addEventListener('touchstart',e=>{
   if(e.touches.length!==1||busy||refreshPending||!authToken||document.body.classList.contains('locked'))return;
   if(window.scrollY>0||document.scrollingElement?.scrollTop>0)return;
-  if(!e.target.closest('.mast'))return;
+  if(!e.target.closest('.shell'))return;
+  if(e.target.closest('input,select,textarea,.tablewrap,.chartbox,.panel button,.render-form'))return;
+  if(e.touches[0].clientY>Math.min(150,window.innerHeight*.22))return;
   initialY=e.touches[0].clientY;initialX=e.touches[0].clientX;
   tracking=true;armed=false;
  },{passive:true});
