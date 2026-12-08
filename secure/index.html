@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Cache-Control" content="no-cache"><title>APP100 • Private Operations Dashboard</title>
+<style>
+:root{--blue:#0808EE;--navy:#171777;--ink:#16213c;--muted:#69758d;--mint:#09C698;--aqua:#12DDB8;--lime:#BBFF05;--amber:#E5A43B;--red:#DC4B58;--line:#e5eaf3;--bg:#f3f6fb;--card:#fff;font-family:Inter,Segoe UI,system-ui,Arial,sans-serif;font-size:13px;color:var(--ink);background:var(--bg)}
+*{box-sizing:border-box}body{margin:0;min-width:320px}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #4F63F7;outline-offset:2px}
+.shell{max-width:1650px;margin:auto;padding:20px 24px 28px}.mast{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding-bottom:14px;border-bottom:1px solid #dfe5f0}
+.brand{display:flex;align-items:center;gap:12px}.brandmark{width:38px;height:38px;display:grid;place-items:center;background:var(--navy);color:var(--lime);border-radius:11px;font-size:23px;font-weight:800}.eyebrow{text-transform:uppercase;letter-spacing:1.7px;font-size:10px;color:#635BCB;font-weight:800}.brand h1{font-size:19px;letter-spacing:-.6px;margin:2px 0 0}.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.chip,.button,.filter{border:1px solid #d8dfeb;border-radius:9px;padding:8px 11px;background:white;color:#24304f;font-weight:650;font-size:11px}.button:hover{background:#f2f5ff}.button.primary{background:var(--blue);color:white;border-color:var(--blue)}.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#b3bacc;margin-right:7px}.live-dot.fresh{background:var(--mint)}.live-dot.stale{background:var(--amber)}
+.notice{margin:12px 0 14px;border:1px solid #ffe1a9;border-left:4px solid var(--amber);background:#fff9ed;padding:9px 12px;border-radius:8px;font-size:11px;line-height:1.5;color:#6b5125}.notice.ok{border-color:#c8ecdf;border-left-color:var(--mint);background:#f1fdf8;color:#236148}.notice.fail{border-color:#f4c9ce;border-left-color:var(--red);background:#fff5f6;color:#932c39}
+.heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 10px}.heading h2{font-size:13px;font-weight:800;margin:0;letter-spacing:-.1px}.subtle{font-size:11px;color:var(--muted)}.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:11px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;min-width:0;padding:15px 15px 12px;position:relative;overflow:hidden}.card:before{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:var(--blue)}.card.ok:before{background:var(--mint)}.card.review:before{background:var(--amber)}.card.error:before{background:var(--red)}.card .label{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}.card .value{font-size:30px;font-weight:800;letter-spacing:-1.2px;line-height:1.15;margin:8px 0 4px;font-variant-numeric:tabular-nums}.card .foot{font-size:10px;color:var(--muted);min-height:14px}.ok-text{color:#028960}.warn-text{color:#af770e}.err-text{color:#c52d49}
+.layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;margin-top:12px}.panel{border:1px solid var(--line);background:var(--card);border-radius:12px;min-width:0;padding:16px}.panel.wide{grid-column:1/-1}.panelhead{display:flex;justify-content:space-between;align-items:start;gap:10px;margin-bottom:13px;flex-wrap:wrap}.panelhead h2{font-size:13px;margin:0 0 4px;font-weight:800}.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:10px;color:var(--muted)}.legend b{width:8px;height:8px;display:inline-block;border-radius:50%;margin-right:4px}
+.donut-wrap{display:flex;align-items:center;gap:22px;min-height:185px;justify-content:center}.donut{width:185px;max-width:47%;height:auto}.donut text{font-family:inherit}.key{display:grid;gap:12px;min-width:135px}.keyline{display:grid;grid-template-columns:11px 1fr auto;align-items:center;gap:8px;font-size:11px}.swatch{height:10px;width:10px;border-radius:3px}.keyline strong{font-weight:800;font-size:14px}
+.barlist{display:grid;gap:10px;margin-top:6px}.barrow{display:grid;grid-template-columns:minmax(120px,1fr) minmax(100px,2fr) 66px;gap:12px;align-items:center;font-size:11px}.barlabel{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bartrack{height:12px;border-radius:20px;background:#eaf0f6;overflow:hidden}.barfill{height:100%;background:linear-gradient(90deg,#4F63F7,#12DDB8);border-radius:20px}.barval{text-align:right;font-variant-numeric:tabular-nums;font-weight:800}.chartbox{height:198px;position:relative}.chartbox svg{width:100%;height:100%;display:block}.chartbox .gridline{stroke:#e8edf5;stroke-width:1}.chartbox .axislabel{fill:#6c788d;font:10px Segoe UI,Arial,sans-serif}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.filter{font-weight:500;min-width:120px;max-width:100%}.search{min-width:200px;max-width:270px;flex:1}
+.tablewrap{overflow:auto;max-height:430px;border:1px solid #edf0f6;border-radius:9px}.table{width:100%;border-collapse:collapse;font-size:11px}.table th{background:#f5f7fc;position:sticky;top:0;z-index:1;padding:10px;text-align:left;font-size:10px;letter-spacing:.4px;color:#5c6780;font-weight:800;white-space:nowrap}.table td{padding:9px 10px;border-top:1px solid #eff2f7;vertical-align:middle}.table tr:hover td{background:#f8faff}.table .name{font-weight:750}.state{display:inline-flex;gap:6px;align-items:center;border-radius:50px;padding:4px 9px;background:#e7f7f0;color:#067952;font-size:10px;font-weight:800;white-space:nowrap}.state.review,.state.slow{background:#fff2d8;color:#9c6808}.state.error,.state.failed{background:#ffe8ed;color:#b82d45}.state.unknown{background:#e8edf6;color:#4e5e79}.statusdot{width:6px;height:6px;background:currentColor;border-radius:50%}.spark{width:114px;height:25px}.spark polyline{fill:none;stroke:#4F63F7;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.runstrip{display:flex;gap:3px;flex-wrap:nowrap;min-width:180px}.run{width:10px;height:17px;border-radius:3px;background:#c4cbd8;display:inline-block;flex:0 0 auto}.run.ok{background:#09C698}.run.fail{background:#DC4B58}.run.retry{background:#E5A43B}.run.active{background:#4F63F7}.run.cancel{background:#a9b1c3}
+.footer{padding-top:14px;text-align:right;font-size:10px;color:#8390a3}.empty{padding:24px;color:#72809a;text-align:center}.info{background:#f4f7ff;border:1px solid #e5eafe;padding:12px;border-radius:10px;font-size:11px;color:#52617d;line-height:1.65}.mini{font-size:10px;color:#7a869a}.hide{display:none!important}
+@media(max-width:1150px){.cards{grid-template-columns:repeat(3,1fr)}.layout{grid-template-columns:1fr}}@media(max-width:650px){.shell{padding:12px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card .value{font-size:24px}.panel{padding:12px}.donut-wrap{gap:10px}.donut{width:140px}.key{min-width:110px}.barrow{grid-template-columns:minmax(90px,1fr) minmax(65px,1.4fr) 55px;gap:6px}.search{min-width:140px}.brand h1{font-size:16px}}
+
+html,body{width:100%;height:100%;overflow:hidden}
+body{min-width:320px}
+.shell{height:100vh;height:100dvh;max-width:1650px;display:flex;flex-direction:column;overflow:hidden;padding:clamp(7px,1.1vh,15px) clamp(9px,1.4vw,20px);gap:clamp(5px,.85vh,10px)}
+.mast{flex:0 0 auto;padding-bottom:7px}
+.notice{flex:0 0 auto;margin:0;padding:6px 10px;font-size:10px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.tabnav{flex:0 0 auto;display:flex;gap:6px;min-width:0}
+.tab{background:#fff;border:1px solid #dce3ef;border-radius:8px;color:#55627d;font-size:11px;font-weight:750;flex:1;min-width:0;padding:10px 6px}
+.tab.active,.tab[aria-selected=true]{background:#171777;color:#fff;border-color:#171777}
+.tabhost{flex:1;min-height:0;min-width:0;overflow:hidden}
+.tabpage{height:100%;min-height:0;display:none;flex-direction:column;gap:9px}
+.tabpage.active{display:flex}
+.tabpage>.layout{margin:0;flex:1;min-height:0;grid-auto-rows:minmax(0,1fr);height:100%}
+#tab-overview>.layout{flex:1}
+#tab-latency>.layout{grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr)}
+#tab-sql>.layout{grid-template-columns:1fr}
+#tab-iis>.layout,#tab-jobs>.layout,#tab-workdesk>.layout{grid-template-columns:1fr}
+.tabpage .panel{min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:clamp(9px,1.2vh,15px)}
+.tabpage .panelhead{flex:0 0 auto;margin-bottom:8px}
+.cards{flex:0 0 auto;gap:8px}
+.cards .card{padding:clamp(7px,1.1vh,13px)}
+.cards .value{font-size:clamp(19px,3.7vh,29px);margin:2px 0}
+.donut-wrap{flex:1;min-height:0;gap:14px}
+.donut{width:auto;max-width:55%;max-height:100%;height:min(29vh,230px);aspect-ratio:1}
+.barlist{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;gap:4px}
+.chartbox{flex:1;min-height:0;height:auto;max-height:100%}
+.tablewrap{flex:1;min-height:0;max-height:none;overflow:hidden}
+.table{table-layout:fixed}
+.table th,.table td{padding:clamp(4px,.95vh,9px) 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.table .name{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tab-iis th:nth-child(1){width:31%}#tab-iis th:nth-child(2){width:17%}#tab-iis th:nth-child(3){width:11%}#tab-iis th:nth-child(4){width:15%}#tab-iis th:nth-child(5){width:26%}
+#tab-jobs th:nth-child(1){width:32%}#tab-jobs th:nth-child(2){width:24%}#tab-jobs th:nth-child(3){width:15%}#tab-jobs th:nth-child(4){width:19%}#tab-jobs th:nth-child(5){width:10%}
+.spark{max-width:100%}
+.runstrip{min-width:0;gap:2px}
+.run{width:clamp(5px,.8vw,10px)}
+.pager{display:flex;align-items:center;justify-content:center;gap:14px;flex:0 0 auto;padding-top:7px;font-size:11px;color:#4f5b75}
+.pager .button{padding:6px 12px}
+.pager button:disabled{opacity:.35;cursor:default}
+.footer{flex:0 0 auto;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tab-workdesk .info{overflow:hidden}
+@media(max-width:850px){
+ .shell{padding:7px;gap:6px}
+ .brandmark{height:29px;width:29px;border-radius:8px;font-size:17px}
+ .brand{gap:6px}.brand h1{font-size:clamp(11px,3.3vw,16px)}
+ .eyebrow{font-size:8px;letter-spacing:1px}
+ .toolbar{gap:4px}.toolbar .chip{font-size:9px;padding:5px}
+ .toolbar .button{font-size:10px;padding:6px}
+ .tabnav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .tab{padding:7px 3px;font-size:10px;border-radius:6px}
+ .cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .cards .card{padding:7px}
+ .cards .card .label{font-size:8px;letter-spacing:0}
+ .cards .card .value{font-size:clamp(16px,3.6vh,24px)}
+ .cards .card .foot{font-size:8px;min-height:0}
+ .panelhead h2{font-size:12px}
+ .subtle{font-size:9px}
+ .donut-wrap{gap:10px;min-height:0}
+ .donut{height:min(27vh,165px);max-width:49%}
+ .key{min-width:95px;gap:7px}
+ .keyline{font-size:10px}
+ .keyline strong{font-size:11px}
+ #tab-latency>.layout{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+ .barrow{grid-template-columns:minmax(72px,1fr) minmax(55px,1.5fr) 50px;gap:5px;font-size:10px}
+ .bartrack{height:8px}
+ .table th,.table td{font-size:10px;padding:5px 4px}
+ #tab-iis th:nth-child(1){width:45%}#tab-iis th:nth-child(2){width:25%}#tab-iis th:nth-child(3){width:12%}#tab-iis th:nth-child(4){width:18%}
+ #tab-iis th:nth-child(5),#tab-iis td:nth-child(5){display:none}
+ #tab-jobs th:nth-child(1){width:43%}#tab-jobs th:nth-child(2){width:32%}#tab-jobs th:nth-child(3){width:25%}
+ #tab-jobs th:nth-child(n+4),#tab-jobs td:nth-child(n+4){display:none}
+ .runstrip{gap:2px}.run{width:6px;height:13px}
+ .notice{font-size:9px}
+ .footer{font-size:8px;text-align:center}
+}
+@media(max-height:500px){
+ .mast{padding-bottom:3px}.brandmark{display:none}.eyebrow{display:none}
+ .cards .card{padding:5px}.cards .card .foot{display:none}
+ .cards .card .value{font-size:18px}
+ .notice{padding:4px}
+ .tab{padding:5px 2px}
+ .tabpage .panel{padding:7px}
+ .panelhead{margin-bottom:3px!important}
+ .key{gap:2px}
+ .donut{height:min(26vh,125px)}
+ .barlist{gap:1px}
+}
+
+
+#tab-overview>.layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.attention{display:flex;flex-direction:column;gap:5px;min-height:0;justify-content:space-evenly}
+.alertrow{display:flex;width:100%;justify-content:space-between;align-items:center;min-width:0;gap:8px;border:1px solid #e8edf5;border-radius:8px;padding:8px 10px;background:#fafbff;text-align:left;color:#25314f}
+.alertrow:hover{background:#f1f5ff}
+.alertrow .appname{font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.alertrow .detail{flex:0 0 auto;font-size:10px;color:#976200}
+@media(max-width:850px){
+ #tab-overview>.layout{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+ .attention{gap:3px}
+ .alertrow{padding:4px 8px;font-size:10px}
+ .alertrow .detail{font-size:9px}
+}
+
+.tabnav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.subnav{flex:0 0 auto;display:flex;align-items:center;gap:5px;min-height:28px}
+.sub{font:inherit;font-size:10px;font-weight:750;color:#59677f;background:#eef2f9;border:1px solid #d9e1ed;border-radius:7px;padding:5px 11px;cursor:pointer}
+.sub.active{color:#0808EE;background:#fff;border-color:#808eff}
+.tabpage>.layout{flex:1;min-height:0}
+.special-stats{flex:0 0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:10px}
+.special-kpi{padding:9px 12px;border-radius:10px;background:#f5f7fc;border:1px solid #e8edf5;min-width:0}
+.special-kpi .label{color:#6c7791;font-weight:800;font-size:10px;text-transform:uppercase;letter-spacing:.5px}
+.special-kpi .value{font-weight:800;font-size:25px;line-height:1.1;margin:4px 0}
+.special-kpi .foot{font-size:10px;color:#69758d}
+#tab-ssis .tablewrap,#tab-printing .tablewrap{flex:1;min-height:0}
+#tab-ssis th:nth-child(1),#tab-printing th:nth-child(1){width:47%}
+#tab-ssis th:nth-child(2),#tab-printing th:nth-child(2){width:20%}
+#tab-ssis th:nth-child(3),#tab-printing th:nth-child(3){width:22%}
+#tab-ssis th:nth-child(4),#tab-printing th:nth-child(4){width:11%}
+@media(max-width:850px){.tabnav{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.tab{font-size:clamp(8px,2.4vw,11px);padding:8px 1px}.sub{font-size:9px;padding:4px 7px}.special-stats{gap:4px;margin-bottom:6px}.special-kpi{padding:6px}.special-kpi .label{font-size:8px}.special-kpi .value{font-size:19px}.special-kpi .foot{font-size:8px}#tab-ssis th:nth-child(1),#tab-printing th:nth-child(1){width:63%}#tab-ssis th:nth-child(2),#tab-printing th:nth-child(2){width:37%}#tab-ssis th:nth-child(n+3),#tab-ssis td:nth-child(n+3),#tab-printing th:nth-child(n+3),#tab-printing td:nth-child(n+3){display:none}}
+@media(max-height:500px){.special-stats{margin-bottom:4px}.special-kpi .foot{display:none}.special-kpi .value{font-size:16px}.subnav{min-height:23px}}
+.linkedjob{color:#0808EE;border:0;background:none;font-size:inherit;cursor:pointer;text-align:left;padding:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}.linkedjob:hover{text-decoration:underline}
+
+/* Four-chart command view: two rows, no document scrolling */
+#tab-overview>.layout{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:9px}
+#tab-overview .panel{padding:clamp(7px,1.1vh,12px)}
+#tab-overview .panelhead{margin-bottom:4px}
+#tab-overview .donut{height:min(19vh,160px)}
+#tab-overview .key{gap:clamp(2px,.8vh,8px)}
+#tab-overview .attention{gap:3px}
+#tab-overview .alertrow{padding:clamp(3px,.65vh,6px) 8px}
+.metric-bars{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;gap:4px}
+.metric-line{display:grid;grid-template-columns:minmax(65px,.9fr) minmax(45px,2fr) 42px;gap:10px;align-items:center;font-size:11px}
+.metric-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#4f5e76;font-weight:700}
+.metric-track{height:clamp(7px,1.4vh,13px);border-radius:8px;background:#e9eff7;overflow:hidden}
+.metric-fill{height:100%;border-radius:8px;transition:width .2s ease-out;min-width:0}
+.metric-count{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+@media(max-width:850px){
+ #tab-overview>.layout{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:5px}
+ #tab-overview .panel{padding:6px}
+ #tab-overview .panelhead h2{font-size:10px}
+ #tab-overview .panelhead .subtle{display:none}
+ #tab-overview .donut-wrap{gap:4px}
+ #tab-overview .donut{height:min(16vh,110px);max-width:57%}
+ #tab-overview .key{min-width:0;gap:2px}
+ #tab-overview .keyline{grid-template-columns:7px 1fr auto;gap:3px;font-size:9px}
+ #tab-overview .keyline strong{font-size:10px}
+ #tab-overview .swatch{width:7px;height:7px}
+ #tab-overview .attention .alertrow{padding:3px 4px;font-size:9px}
+ #tab-overview .attention .alertrow .detail{font-size:8px}
+ .metric-line{grid-template-columns:minmax(36px,.85fr) minmax(25px,1.3fr) 22px;gap:3px;font-size:9px}
+ .metric-bars{gap:3px}
+ .metric-track{height:7px}
+}
+@media(max-width:390px){
+ #tab-overview .donut{height:min(14vh,90px)}
+ #tab-overview .panelhead .chip{display:none}
+ #tab-overview .attention .alertrow:nth-child(n+4){display:none}
+}
+@media(max-height:550px){
+ #tab-overview>.layout{gap:5px}
+ #tab-overview .donut{height:min(15vh,100px)}
+ #tab-overview .attention .alertrow:nth-child(n+4){display:none}
+ #tab-overview .panelhead{margin-bottom:1px}
+}
+body.locked .shell{display:none}#authGate input:focus-visible{outline:3px solid #4F63F7;outline-offset:2px}</style></head>
+<body class="locked">
+<div id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle" style="position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:20px;background:#f3f6fb">
+ <form id="authForm" style="width:min(440px,100%);background:#fff;border:1px solid #e5eaf3;border-radius:16px;padding:28px;box-shadow:0 18px 70px #17177722">
+  <div style="font-weight:900;color:#171777;font-size:24px;margin-bottom:10px">◈ APP100 Private Dashboard</div>
+  <h1 id="authTitle" style="font-size:16px;margin:0 0 8px">GitHub repository access</h1>
+  <p style="font-size:12px;color:#69758d;line-height:1.6">Paste a <strong>fine-grained GitHub token</strong> limited to <strong>sgurovadm/app100_operations</strong>, with <strong>Contents: Read-only</strong>. The token stays in this browser tab's memory; it is sent only to api.github.com and is not saved.</p>
+  <label for="authToken" style="display:block;margin:16px 0 6px;font-weight:700;font-size:12px">Read-only token</label>
+  <input id="authToken" type="password" required autocomplete="off" spellcheck="false" placeholder="github_pat_..." style="width:100%;padding:11px;border:1px solid #d8dfeb;border-radius:8px" />
+  <button class="button primary" type="submit" style="width:100%;margin-top:12px">Unlock dashboard</button>
+  <div id="authError" role="alert" style="min-height:22px;color:#b32937;margin-top:10px;font-size:12px"></div>
+  <p style="font-size:11px;color:#69758d;line-height:1.5;margin-bottom:0">No payment information or separate identity service required. Access ends when this page is closed. GitHub controls repository permissions.</p>
+ </form>
+</div>
+<div class="shell">
+<header class="mast"><div class="brand"><div class="brandmark">◈</div><div><div class="eyebrow">Infrastructure intelligence</div><h1>APP100 · Private Operations Command Center</h1></div></div><div class="toolbar"><span class="chip"><span id="liveDot" class="live-dot"></span><span id="healthLabel">Snapshot loading</span></span><span id="collectionTime" class="chip">—</span><button class="button primary" id="reload">↻ Refresh data</button></div></header>
+<div class="notice" id="notice" role="status" aria-live="polite">Loading verified APP100 readings.</div>
+<nav class="tabnav" role="tablist" aria-label="Operations areas">
+<button type="button" class="tab active" role="tab" aria-selected="true" data-tab="overview">Dashboard</button>
+<button type="button" class="tab" role="tab" aria-selected="false" data-tab="jobs">SQL Jobs</button>
+<button type="button" class="tab" role="tab" aria-selected="false" data-tab="iis">IIS</button>
+
+<button type="button" class="tab" role="tab" aria-selected="false" data-tab="workdesk">AI Work Desk</button>
+</nav>
+<main class="tabhost"><div class="tabpage active" id="tab-overview" role="tabpanel"><div class="subnav" role="group" aria-label="Dashboard view"><button type="button" class="sub active" data-view="overview">Overview</button><button type="button" class="sub" data-view="latency">Response times</button></div><section class="cards" aria-label="Health indicators">
+<div class="card ok"><div class="label">IIS healthy</div><div class="value ok-text" id="healthy">—</div><div class="foot" id="healthyFoot">HTTP checks</div></div>
+<div class="card review"><div class="label">Requires review</div><div class="value warn-text" id="review">—</div><div class="foot">Auth, redirect or slow</div></div>
+<div class="card error"><div class="label">IIS errors</div><div class="value err-text" id="errors">—</div><div class="foot">Failed content / HTTP check</div></div>
+<div class="card"><div class="label">SQL Agent · last runs</div><div class="value" id="jobs">—</div><div class="foot" id="jobsFoot">Latest retained results</div></div>
+<div class="card"><div class="label">Work Desk pending</div><div class="value" id="pending">—</div><div class="foot" id="pendingFoot">No approved public feed</div></div>
+</section>
+<div class="layout">
+<section class="panel"><div class="panelhead"><div><h2>IIS health distribution</h2><div class="subtle">Latest classified checks · not availability SLA</div></div><span id="siteTotal" class="chip">—</span></div><div class="donut-wrap"><svg class="donut" viewBox="0 0 200 200" role="img" aria-label="IIS health distribution"><circle cx="100" cy="100" r="75" fill="none" stroke="#edf1f7" stroke-width="21"/><g id="donutArcs" transform="rotate(-90 100 100)"></g><text x="100" y="93" text-anchor="middle" font-size="30" font-weight="800" fill="#171777" id="donutPct">—</text><text x="100" y="113" text-anchor="middle" font-size="11" fill="#718098">Healthy</text></svg><div class="key" id="donutKey"></div></div></section>
+<section class="panel"><div class="panelhead"><div><h2>Exceptions requiring attention</h2><div class="subtle">Latest IIS checks and SQL Agent failures · select for details</div></div></div><div id="attention" class="attention"></div></section>
+<section class="panel"><div class="panelhead"><div><h2>HTTP response codes</h2><div class="subtle">Latest status code for all monitored endpoints</div></div><span class="chip" id="httpSamples">—</span></div><div id="httpBars" class="metric-bars"></div></section>
+<section class="panel"><div class="panelhead"><div><h2>Application latency profile</h2><div class="subtle">Current response-time bands · milliseconds</div></div><span class="chip" id="latencySamples">—</span></div><div id="latencyDistribution" class="metric-bars"></div></section>
+</div></div><div class="tabpage" id="tab-latency" role="tabpanel"><div class="subnav" role="group" aria-label="Dashboard view"><button type="button" class="sub active" data-view="overview">Overview</button><button type="button" class="sub" data-view="iis">IIS applications</button><button type="button" class="sub" data-view="latency">Response times</button></div><div class="layout">
+<section class="panel"><div class="panelhead"><div><h2>Slowest application responses</h2><div class="subtle">Latest measured response · ranked</div></div><span class="mini">milliseconds</span></div><div id="latencyBars" class="barlist"></div></section>
+<section class="panel"><div class="panelhead"><div><h2>Response-time trend</h2><div class="subtle">Historical readings for one application · no interpolation</div></div><select id="trendApp" class="filter" aria-label="Application for latency trend"></select></div><div id="trendChart" class="chartbox"></div><div id="trendStats" class="legend"></div></section>
+</div></div><div class="tabpage" id="tab-sql" role="tabpanel"><div class="subnav" role="group" aria-label="SQL Jobs view"><button type="button" class="sub" data-view="sql">Outcomes</button><button type="button" class="sub active" data-view="jobs">Execution history</button></div><div class="layout">
+<section class="panel"><div class="panelhead"><div><h2>Latest SQL Agent outcomes</h2><div class="subtle">Latest retained execution per scheduled job</div></div></div><div class="donut-wrap"><svg class="donut" viewBox="0 0 200 200" aria-label="SQL jobs by outcome"><circle cx="100" cy="100" r="75" fill="none" stroke="#edf1f7" stroke-width="21"/><g id="sqlArcs" transform="rotate(-90 100 100)"></g><text x="100" y="93" text-anchor="middle" font-size="30" font-weight="800" fill="#171777" id="sqlPct">—</text><text x="100" y="113" text-anchor="middle" font-size="11" fill="#718098">Succeeded</text></svg><div class="key" id="sqlKey"></div></div></section>
+</div></div><div class="tabpage" id="tab-iis" role="tabpanel"><div class="subnav" role="group" aria-label="Dashboard view"><button type="button" class="sub active" data-view="overview">Overview</button><button type="button" class="sub" data-view="iis">IIS applications</button><button type="button" class="sub" data-view="latency">Response times</button></div><div class="layout">
+<section class="panel wide"><div class="panelhead"><div><h2>IIS application inventory</h2><div class="subtle">All monitored endpoints · historical sparklines are per-app scaled</div></div><div class="controls"><input class="filter search" id="siteSearch" type="search" placeholder="Find application…" aria-label="Search IIS apps"><select class="filter" id="siteState"><option value="">All states</option><option value="healthy">Healthy</option><option value="review">Review</option><option value="slow">Slow</option><option value="error">Error</option></select><select class="filter" id="siteSort"><option value="state">Issues first</option><option value="latency">Slowest first</option><option value="name">Name A–Z</option></select><span class="subtle" id="siteShowing"></span></div></div><div class="tablewrap"><table class="table"><thead><tr><th>Application</th><th>Status</th><th>HTTP</th><th>Latest</th><th>Recent latency</th></tr></thead><tbody id="siteRows"></tbody></table></div><div class="pager"><button type="button" id="sitePrev" class="button">◀ Prev</button><span id="sitePage" aria-live="polite">Page 1</span><button type="button" id="siteNext" class="button">Next ▶</button></div></section>
+</div></div><div class="tabpage" id="tab-jobs" role="tabpanel"><div class="subnav" role="group" aria-label="SQL Jobs view"><button type="button" class="sub" data-view="sql">Outcomes</button><button type="button" class="sub active" data-view="jobs">Execution history</button></div><div class="layout">
+<section class="panel wide"><div class="panelhead"><div><h2>SQL Agent · execution history</h2><div class="subtle">Up to 15 retained records per job · newest at left · not a live run-state query</div></div><div class="controls"><input id="jobSearch" class="filter search" type="search" placeholder="Find SQL job…" aria-label="Search SQL jobs"><select class="filter" id="jobFilter"><option value="">All jobs</option><option value="failed">Failed latest</option><option value="success">Succeeded latest</option><option value="empty">No history</option></select><span class="subtle" id="jobShowing"></span></div></div><div class="tablewrap"><table class="table"><thead><tr><th>SQL Agent job</th><th>Recent runs</th><th>Latest status</th><th>Latest start (APP100)</th><th>Duration</th></tr></thead><tbody id="jobRows"></tbody></table></div><div class="pager"><button type="button" id="jobPrev" class="button">◀ Prev</button><span id="jobPage" aria-live="polite">Page 1</span><button type="button" id="jobNext" class="button">Next ▶</button></div></section>
+</div></div><div class="tabpage" id="tab-workdesk" role="tabpanel"><div class="layout">
+<section class="panel wide"><div class="panelhead"><div><h2>AI Work Desk · pending queue</h2><div class="subtle">Only an explicitly approved public projection can populate this section.</div></div><span id="workStatus" class="chip">Source unavailable</span></div><div id="workMessage" class="info">No approved public work queue feed is connected. This is not a claim of zero pending work.</div><div id="workTable" class="tablewrap hide"><table class="table"><thead><tr><th>Priority</th><th>Request</th><th>Stage</th><th>Category</th><th>Updated UTC</th></tr></thead><tbody id="workRows"></tbody></table></div></section>
+</div></div></main><div class="footer">Read-only dashboard · Data from separate health-data branch; checks every 2 minutes · No browser credentials or operational commands · Public visibility</div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const palette={healthy:'#09C698',review:'#E5A43B',slow:'#E5A43B',error:'#DC4B58',succeeded:'#09C698',failed:'#DC4B58',other:'#9DA9BE'};
+let current=null,receivedAt=null,selectedApp='',feedError='',authToken='';
+let selectedTab='overview',sitePage=0,jobPage=0;
+const pageSize=()=>Math.max(2,Math.min(12,Math.floor((window.innerHeight-290)/34)));
+function activateTab(tab){
+ selectedTab=tab;
+ const group=tab==='latency'?'overview':tab==='sql'?'jobs':tab;
+ document.querySelectorAll('.tab').forEach(b=>{const on=b.dataset.tab===group;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1});
+ document.querySelectorAll('.tabpage').forEach(p=>p.classList.toggle('active',p.id==='tab-'+tab));
+ document.querySelectorAll('.sub').forEach(b=>b.classList.toggle('active',b.dataset.view===tab));
+ if(tab==='iis')renderSites();if(tab==='jobs')renderJobs();
+
+}
+function paginate(rows,page,body,pageId,prevId,nextId){
+ const size=pageSize(),pages=Math.max(1,Math.ceil(rows.length/size)),idx=Math.min(Math.max(0,page),pages-1);
+ $(pageId).textContent=rows.length?'Page '+(idx+1)+' of '+pages+' · '+rows.length+' records':'0 records';
+ $(prevId).disabled=idx===0;$(nextId).disabled=idx>=pages-1;
+ return {idx,subset:rows.slice(idx*size,(idx+1)*size)};
+}
+
+function el(tag,txt,cls){const x=document.createElement(tag);if(txt!==null&&txt!==undefined)x.textContent=String(txt);if(cls)x.className=cls;return x}
+function td(value){const t=document.createElement('td');if(value instanceof Node)t.append(value);else t.textContent=String(value??'—');return t}
+function addRow(body,values){const tr=document.createElement('tr');values.forEach(v=>tr.append(td(v)));body.append(tr)}
+function empty(body,cols,msg){body.replaceChildren();const tr=document.createElement('tr'),t=td(msg);t.colSpan=cols;t.className='empty';tr.append(t);body.append(tr)}
+function dateStr(s){const d=new Date(s);return Number.isFinite(d.getTime())?d.toLocaleString():'Unknown time'}
+function fmt(n){return Number.isFinite(+n)?Math.round(+n).toLocaleString():'—'}
+function stateLabel(v){return {healthy:'Healthy',review:'Review',slow:'Slow',error:'Error'}[v]||'Unknown'}
+function statePill(v){const x=el('span',null,'state '+(v||'unknown'));x.append(el('i',null,'statusdot'),el('span',stateLabel(v)));return x}
+function textCell(text,cls){return el('span',text,cls)}
+function arcRing(id,series){const root=$(id),total=series.reduce((a,x)=>a+x[1],0),circ=2*Math.PI*75;root.replaceChildren();if(!total)return;let offset=0;for(const [color,n] of series){if(!n)continue;const circle=document.createElementNS('http://www.w3.org/2000/svg','circle');circle.setAttribute('cx','100');circle.setAttribute('cy','100');circle.setAttribute('r','75');circle.setAttribute('fill','none');circle.setAttribute('stroke',color);circle.setAttribute('stroke-width','21');circle.setAttribute('stroke-dasharray',String(circ*n/total)+' '+String(circ*(1-n/total)));circle.setAttribute('stroke-dashoffset',String(-circ*offset/total));root.append(circle);offset+=n}}
+function legend(id,items){const d=$(id);d.replaceChildren();for(const [label,n,color] of items){const r=el('div',null,'keyline'),sw=el('i',null,'swatch');sw.style.background=color;r.append(sw,el('span',label),el('strong',n));d.append(r)}}
+function spark(history){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 114 25');svg.setAttribute('class','spark');svg.setAttribute('aria-label','Recent response time trend');const arr=(history||[]).filter(x=>Array.isArray(x)&&Number.isFinite(x[1])).slice(-40).map(x=>x[1]);if(!arr.length)return svg;const max=Math.max(1,...arr);const points=arr.map((v,i)=>[2+i*110/Math.max(arr.length-1,1),23-20*v/max].join(',')).join(' ');const line=document.createElementNS('http://www.w3.org/2000/svg','polyline');line.setAttribute('points',points);svg.append(line);return svg}
+function trend(site){const root=$('trendChart');root.replaceChildren();const history=(site?.history||[]).filter(p=>Array.isArray(p)&&p.length===3&&p[2]>0&&Number.isFinite(p[1]));const stats=$('trendStats');stats.replaceChildren();if(!history.length){root.append(el('div','No responding historical checks','empty'));return}const width=640,height=195,pad={l:44,r:14,t:14,b:28},plotw=width-pad.l-pad.r,ploth=height-pad.t-pad.b,ys=history.map(v=>v[1]),ymax=Math.max(10,...ys)*1.1,ymin=0,xmin=history[0][0],xmax=history[history.length-1][0],x=v=>pad.l+(v-xmin)/Math.max(1,xmax-xmin)*plotw,y=v=>pad.t+ploth-v/ymax*ploth;const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 640 195');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('role','img');svg.setAttribute('aria-label','Response time history of '+site.app);function add(tag,attrs,text){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,String(v)));if(text!==undefined)e.textContent=text;svg.append(e);return e}for(let i=0;i<=4;i++){let yy=pad.t+ploth*i/4;add('line',{x1:pad.l,x2:width-pad.r,y1:yy,y2:yy,class:'gridline'});add('text',{x:pad.l-6,y:yy+3,'text-anchor':'end',class:'axislabel'},fmt(ymax*(1-i/4)))}const path=history.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+','+y(p[1]).toFixed(1)).join(' ');add('path',{d:path,fill:'none',stroke:'#4F63F7','stroke-width':'2.8','stroke-linecap':'round','stroke-linejoin':'round'});const last=history[history.length-1];add('circle',{cx:x(last[0]),cy:y(last[1]),r:4,fill:'#09C698',stroke:'white','stroke-width':2});add('text',{x:pad.l,y:height-6,class:'axislabel'},new Date(xmin*1000).toLocaleString());add('text',{x:width-pad.r,y:height-6,class:'axislabel','text-anchor':'end'},new Date(xmax*1000).toLocaleString());root.append(svg);stats.append(el('span','Latest '+fmt(last[1])+' ms'),el('span','Peak '+fmt(Math.max(...ys))+' ms'),el('span',history.length+' responding checks'))}
+function renderSites(){if(!current)return;const q=$('siteSearch').value.trim().toLowerCase(),state=$('siteState').value,sort=$('siteSort').value;const rank={error:0,slow:1,review:2,healthy:3};const rows=current.sites.filter(s=>(!state||s.state===state)&&s.app.toLowerCase().includes(q)).sort((a,b)=>sort==='latency'?b.elapsed_ms-a.elapsed_ms:sort==='name'?a.app.localeCompare(b.app):(rank[a.state]??4)-(rank[b.state]??4)||a.app.localeCompare(b.app));const body=$('siteRows');body.replaceChildren();const slice=paginate(rows,sitePage,body,'sitePage','sitePrev','siteNext');sitePage=slice.idx;for(const s of slice.subset){const label=el('span',s.app,'name');label.title=s.app;addRow(body,[label,statePill(s.state),String(s.http_status),el('span',fmt(s.elapsed_ms)+' ms'),spark(s.history)])}if(!rows.length)empty(body,5,'No matching IIS endpoints');$('siteShowing').textContent=rows.length+' / '+current.sites.length}
+function runName(status){return {0:'Failed',1:'Succeeded',2:'Retry',3:'Cancelled',4:'In progress'}[status]||'Unknown'}
+function runClass(status){return {0:'fail',1:'ok',2:'retry',3:'cancel',4:'active'}[status]||'cancel'}
+function renderJobs(){if(!current)return;const q=$('jobSearch').value.trim().toLowerCase(),flt=$('jobFilter').value;const rows=current.jobs.filter(j=>j.name.toLowerCase().includes(q)&&(!flt||(flt==='empty'?!(j.runs||[]).length:flt==='failed'?j.runs?.[0]?.status===0:j.runs?.[0]?.status===1)));const body=$('jobRows');body.replaceChildren();const slice=paginate(rows,jobPage,body,'jobPage','jobPrev','jobNext');jobPage=slice.idx;for(const j of slice.subset){const last=j.runs?.[0];const strip=el('div',null,'runstrip');for(const run of (j.runs||[]).slice(0,15)){const span=el('i',null,'run '+runClass(run.status));span.title=runName(run.status)+' · '+(run.started_local||'Unknown');strip.append(span)}if(!strip.childNodes.length)strip.append(el('span','No history','mini'));const status=el('span',last?runName(last.status):'No history','state '+(last?.status===0?'error':last?.status===1?'healthy':'unknown'));const name=el('span',j.name,'name');name.title=j.name;addRow(body,[name,strip,status,last?.started_local||'—',last?fmt(last.duration_seconds)+' s':'—'])}if(!rows.length)empty(body,5,'No matching SQL Agent jobs');$('jobShowing').textContent=rows.length+' / '+current.jobs.length}
+function renderOverviewMetrics(){
+ if(!current)return;
+ const sites=current.sites;
+ const buckets=[
+  {label:'2xx',count:sites.filter(s=>s.http_status>=200&&s.http_status<300).length,color:'#09C698'},
+  {label:'3xx',count:sites.filter(s=>s.http_status>=300&&s.http_status<400).length,color:'#4F63F7'},
+  {label:'4xx',count:sites.filter(s=>s.http_status>=400&&s.http_status<500).length,color:'#E5A43B'},
+  {label:'5xx / other',count:sites.filter(s=>!(s.http_status>=200&&s.http_status<500)).length,color:'#DC4B58'}
+ ];
+ const times=[
+  {label:'<100 ms',count:sites.filter(s=>s.elapsed_ms>=0&&s.elapsed_ms<100).length,color:'#09C698'},
+  {label:'100–499',count:sites.filter(s=>s.elapsed_ms>=100&&s.elapsed_ms<500).length,color:'#4F63F7'},
+  {label:'500–1999',count:sites.filter(s=>s.elapsed_ms>=500&&s.elapsed_ms<2000).length,color:'#635BCB'},
+  {label:'≥2000 ms',count:sites.filter(s=>s.elapsed_ms>=2000).length,color:'#E5A43B'}
+ ];
+ function draw(id,groups){
+  const target=$(id);target.replaceChildren();
+  const max=Math.max(1,...groups.map(x=>x.count));
+  for(const g of groups){
+   const line=el('div',null,'metric-line'),track=el('div',null,'metric-track'),fill=el('div',null,'metric-fill');
+   fill.style.width=(g.count?Math.max(1,100*g.count/max):0)+'%';fill.style.background=g.color;
+   track.append(fill);line.append(el('span',g.label,'metric-name'),track,el('strong',g.count,'metric-count'));line.title=g.label+': '+g.count+' of '+sites.length;
+   target.append(line)
+  }
+ }
+ draw('httpBars',buckets);draw('latencyDistribution',times);
+ $('httpSamples').textContent=sites.length+' endpoints';$('latencySamples').textContent=sites.length+' endpoints';
+}
+function renderAttention(){
+ const dst=$('attention');dst.replaceChildren();
+ const issues=current.sites.filter(x=>x.state!=='healthy').sort((a,b)=>{const r={error:0,slow:1,review:2};return (r[a.state]??3)-(r[b.state]??3)||b.elapsed_ms-a.elapsed_ms}).slice(0,3);
+ const failed=current.jobs.filter(x=>x.runs?.[0]?.status===0).slice(0,2);
+ const combined=[...issues.map(x=>({name:x.app,info:stateLabel(x.state)+' · HTTP '+x.http_status,kind:'iis'})),...failed.map(x=>({name:x.name,info:'SQL job failed',kind:'jobs'}))].slice(0,6);
+ if(!combined.length){dst.append(el('div','No failures or review classifications in this snapshot.','info'));return}
+ for(const x of combined){
+  const b=el('button',null,'alertrow');b.type='button';b.append(el('span',x.name,'appname'),el('span',x.info,'detail'));b.title=x.name+' · '+x.info;
+  b.addEventListener('click',()=>{if(x.kind==='iis'){$('siteSearch').value=x.name;sitePage=0;activateTab('iis')}else{$('jobSearch').value=x.name;jobPage=0;activateTab('jobs')}});dst.append(b)
+ }
+}
+
+function renderWork(){const w=current?.workdesk;const table=$('workTable'),body=$('workRows');body.replaceChildren();const ok=w?.status==='available'&&Array.isArray(w.items);$('pending').textContent=ok?fmt(w.pending_count):'—';$('pendingFoot').textContent=ok?'Published approved items':'Feed not connected';$('workStatus').textContent=ok?'Available · '+(w.pending_count??'—')+' pending':'Source unavailable';table.classList.toggle('hide',!ok);$('workMessage').classList.toggle('hide',ok);if(!ok){$('workMessage').textContent='AI Work Desk pending details are not published. The queue may contain work; unavailable is not zero.';return}for(const item of w.items.slice(0,150)){addRow(body,[item.priority||'—',el('span',(item.title||'Untitled')+' · '+(item.summary||'')),item.stage||'—',item.category||'—',dateStr(item.updated_utc)])}if(!w.items.length)empty(body,5,'No pending items');}
+function render(data){if(!data||data.schema!==1||!Array.isArray(data.sites)||!Array.isArray(data.jobs)||!data.sites.every(x=>typeof x.app==='string'))throw Error('Invalid health snapshot schema');current=data;const total=data.sites.length,healthy=data.sites.filter(s=>s.state==='healthy').length,review=data.sites.filter(s=>s.state==='review'||s.state==='slow').length,errors=total-healthy-review;const jobs=data.jobs||[],withHistory=jobs.filter(j=>j.runs?.length),success=withHistory.filter(j=>j.runs[0].status===1).length,failed=withHistory.filter(j=>j.runs[0].status===0).length,other=withHistory.length-success-failed; $('healthy').textContent=healthy;$('healthyFoot').textContent=total+' endpoints checked';$('review').textContent=review;$('errors').textContent=errors;$('jobs').textContent=success+' / '+withHistory.length;$('jobsFoot').textContent='Succeeded · '+failed+' latest failure(s)';$('siteTotal').textContent=total+' monitored';arcRing('donutArcs',[[palette.healthy,healthy],[palette.review,review],[palette.error,errors]]);$('donutPct').textContent=total?Math.round(100*healthy/total)+'%':'—';legend('donutKey',[['Healthy',healthy,palette.healthy],['Review / slow',review,palette.review],['Error',errors,palette.error]]);arcRing('sqlArcs',[[palette.succeeded,success],[palette.failed,failed],[palette.other,other]]);$('sqlPct').textContent=withHistory.length?Math.round(100*success/withHistory.length)+'%':'—';legend('sqlKey',[['Succeeded',success,palette.succeeded],['Failed',failed,palette.failed],['Other',other,palette.other],['No history',jobs.length-withHistory,'#D2D9E7']]);const sorted=[...data.sites].sort((a,b)=>b.elapsed_ms-a.elapsed_ms).slice(0,7),max=Math.max(1,...sorted.map(x=>x.elapsed_ms));const bars=$('latencyBars');bars.replaceChildren();for(const s of sorted){const row=el('div',null,'barrow'),track=el('div',null,'bartrack'),fill=el('div',null,'barfill');fill.style.width=Math.max(2,100*s.elapsed_ms/max)+'%';track.append(fill);row.append(el('span',s.app,'barlabel'),track,el('span',fmt(s.elapsed_ms),'barval'));row.title=s.app+' · '+s.elapsed_ms+' ms';bars.append(row)}const select=$('trendApp'),old=select.value||selectedApp;select.replaceChildren();for(const s of [...data.sites].sort((a,b)=>a.app.localeCompare(b.app))){const o=el('option',s.app);o.value=s.app;select.append(o)}select.value=data.sites.some(s=>s.app===old)?old:(sorted[0]?.app||data.sites[0]?.app||'');selectedApp=select.value;trend(data.sites.find(s=>s.app===selectedApp));renderSites();renderJobs();renderWork();renderAttention();renderOverviewMetrics();updateFreshness();}
+function updateFreshness(){if(!current)return;if(feedError){$('notice').className='notice fail';$('notice').textContent=feedError;return;}const then=new Date(current.collected_utc).getTime(),delta=(Date.now()-then)/60000,stale=!Number.isFinite(delta)||delta< -2||delta>Number(current.stale_after_minutes||45);$('liveDot').className='live-dot '+(stale?'stale':'fresh');$('healthLabel').textContent=stale?'STALE SNAPSHOT':'LATEST PUBLISHED';$('collectionTime').textContent=dateStr(current.collected_utc);const notice=$('notice');notice.className='notice '+(stale?'':'ok');notice.textContent=stale?'Historical snapshot: collected '+dateStr(current.collected_utc)+'. Data is visible but must not be treated as current health.':'Latest published reading collected '+dateStr(current.collected_utc)+'. The dashboard checks for new published data every two minutes.';}
+async function refresh(silent){
+ if(!authToken)return;
+ try{
+  const url='https://api.github.com/repos/sgurovadm/app100_operations/contents/health/snapshot.json?ref=main&v='+Date.now();
+  const response=await fetch(url,{cache:'no-store',mode:'cors',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+authToken,'X-GitHub-Api-Version':'2022-11-28'}});
+  if(!response.ok)throw Error('GitHub API HTTP '+response.status);
+  const file=await response.json();
+  if(file.type!=='file'||file.encoding!=='base64'||typeof file.content!=='string')throw Error('Unexpected GitHub API response');
+  const bytes=Uint8Array.from(atob(file.content.replace(/\s/g,'')),c=>c.charCodeAt(0));
+  const next=JSON.parse(new TextDecoder().decode(bytes));
+  if(!next||next.schema!==1||!Array.isArray(next.sites)||!Array.isArray(next.jobs))throw Error('Invalid private health snapshot schema');
+  if(!current||new Date(next.collected_utc).getTime()>new Date(current.collected_utc).getTime())render(next);
+  receivedAt=Date.now();feedError='';updateFreshness();
+  document.body.classList.remove('locked');$('authGate').style.display='none';$('authToken').value='';$('authError').textContent='';
+ }catch(e){
+  if(document.body.classList.contains('locked')){$('authError').textContent='Cannot load private data: '+e.message+'. Check token scope, expiry and repository access.';return}
+  if(/HTTP 401|HTTP 403|HTTP 404/.test(e.message)){authToken='';current=null;document.body.classList.add('locked');$('authGate').style.display='grid';$('authError').textContent='GitHub denied access ('+e.message+'). Enter a valid read-only token.';return}
+  feedError='Private health feed unavailable ('+e.message+'). Displaying the last verified reading.';
+  $('notice').className='notice fail';$('notice').textContent=feedError;$('healthLabel').textContent='FEED DISCONNECTED';$('liveDot').className='live-dot stale';
+ }
+}
+$('authForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const val=$('authToken').value.trim();
+ if(!val){$('authError').textContent='Enter a token.';return}
+ authToken=val;$('authError').textContent='Validating read-only repository access...';
+ await refresh(false);
+ if(document.body.classList.contains('locked'))authToken='';
+});
+
+for(const id of ['siteSearch','siteState','siteSort'])$(id).addEventListener(id==='siteSearch'?'input':'change',renderSites);for(const id of ['jobSearch','jobFilter'])$(id).addEventListener(id==='jobSearch'?'input':'change',renderJobs);$('trendApp').addEventListener('change',()=>{selectedApp=$('trendApp').value;trend(current.sites.find(s=>s.app===selectedApp))});$('reload').addEventListener('click',()=>refresh(false));
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>activateTab(b.dataset.tab)));
+document.querySelectorAll('.sub').forEach(b=>b.addEventListener('click',()=>activateTab(b.dataset.view)));
+$('sitePrev').addEventListener('click',()=>{sitePage--;renderSites()});
+$('siteNext').addEventListener('click',()=>{sitePage++;renderSites()});
+$('jobPrev').addEventListener('click',()=>{jobPage--;renderJobs()});
+$('jobNext').addEventListener('click',()=>{jobPage++;renderJobs()});
+$('siteSearch').addEventListener('input',()=>sitePage=0);
+$('siteState').addEventListener('change',()=>sitePage=0);
+$('siteSort').addEventListener('change',()=>sitePage=0);
+$('jobSearch').addEventListener('input',()=>jobPage=0);
+$('jobFilter').addEventListener('change',()=>jobPage=0);
+window.addEventListener('resize',()=>{renderSites();renderJobs()});
+activateTab('overview');setInterval(()=>refresh(true),120000);setInterval(updateFreshness,30000);
+</script></body></html>
