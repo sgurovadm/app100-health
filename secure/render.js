@@ -18,7 +18,7 @@ function parseRender(q){
  const match=low.match(/\b(?:layout|version|v)\s*#?\s*(\d{1,6})\b/);
  const layout=match?Number(match[1]):0,app=found[0]?.app||(layout?'corporate':null);
  if(!app)throw Error('Name the application, for example: Show AI Work Desk.');
- if(layout&&app!=='corporate')throw Error('Saved version PNG is registered for corporate only; ask to show the application.');
+ if(layout&&!['corporate','studio'].includes(app))throw Error('Saved version PNG is available for corporate and studio only; select a registered application page.');
  return {schema:1,action:'render',app,layout_id:layout,query:q};
 }
 // Conversation is intentionally ephemeral; never persist screenshots or prompts.
