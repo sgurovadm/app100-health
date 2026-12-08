@@ -115,7 +115,15 @@ document.getElementById('renderForm').addEventListener('submit',async e=>{
   const issue=await api('/issues','POST',{title:'APP100 render: '+request.app,body:JSON.stringify(request)});
   if(!Number.isSafeInteger(issue.number)||issue.number<=0)throw Error('Missing request ID.');
   await imageResult(issue.number,request,reply);
- }catch(err){reply.textContent='Render unavailable: '+err.message;reply.classList.add('error')}
+ }catch(err){
+  reply.textContent='Render unavailable: '+err.message;
+  reply.classList.add('error');
+  if(/403|401|access denied|Read\/write/.test(err.message)){
+   input.value=q;
+   document.getElementById('renderCredentials').hidden=false;
+   document.getElementById('renderAccessToken').focus();
+  }
+ }
  finally{rendering=false;document.getElementById('renderSend').disabled=false}
 });
 document.getElementById('renderShowAccess').addEventListener('click',()=>{
