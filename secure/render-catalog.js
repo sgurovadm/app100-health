@@ -47,7 +47,7 @@
   sel.replaceChildren(option('Entire page / layout (default)',''));
   if(!e){sel.disabled=true;refreshSelection();return;}
   const a=app();
-  state.entries.forEach((v,i)=>{if(v.app===a&&(v.kind==='visual-template'||v.kind==='view-source'))sel.add(option(v.title+' · source',String(i)))});
+  if(!saved(e))state.entries.forEach((v,i)=>{if(v.app===a&&(v.kind==='visual-template'||v.kind==='view-source'))sel.add(option(v.title+' · source',String(i)))});
   sel.disabled=sel.options.length===1;
   refreshSelection();
  }
