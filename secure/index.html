@@ -230,7 +230,7 @@ body.locked .shell{display:none}#authGate input:focus-visible{outline:3px solid 
 .health-probe[data-state="slow"] .probe-dot{background:#e5a43b}
 .health-probe[data-state="error"] .probe-dot{background:#dc4b58}
 .health-probe:focus-visible{outline:2px solid #4F63F7;outline-offset:1px}
-.health-refresh-countdown{font-size:10px;font-weight:700;color:#64718a;white-space:nowrap;font-variant-numeric:tabular-nums;min-width:24px;text-align:right}
+.health-refresh-countdown{font-size:10px;font-weight:700;color:#64718a;white-space:nowrap;font-variant-numeric:tabular-nums;min-width:24px;text-align:right;border:0;background:transparent;padding:0;cursor:pointer}.health-refresh-countdown[data-error="true"]{color:#dc4b58}
 @media(max-width:850px){.brand{width:100%}.health-probes{gap:3px;margin-left:auto;align-self:center}.health-probe{font-size:9px;padding:4px 6px;gap:4px;max-width:72px}.health-probe .probe-dot{width:8px;height:8px}.health-refresh-countdown{font-size:9px;min-width:21px}}.mast .tabnav{display:flex;flex:1;min-width:0;gap:4px}
 .mast .tab{padding:6px 5px;white-space:nowrap}.mast .icon-action{flex:0 0 30px;min-height:30px;padding:3px 6px;font-size:20px;line-height:1;border-radius:7px}
 .notice.ok{display:none}
@@ -336,7 +336,7 @@ body.render-modal-open{overflow:hidden}
 </div>
 <div class="shell">
 <div id="pullIndicator" role="status" aria-live="polite" aria-hidden="true">↓ Pull to refresh</div>
-<header class="mast"><div class="brand"><div class="brandmark">◈</div><div class="brand-copy"><div class="eyebrow">Infrastructure intelligence</div><h1>APP100 · Private Operations Command Center</h1><span id="collectionTime" class="collected-at" aria-label="Latest published collection time">Awaiting published snapshot</span></div></div><div class="health-probes" aria-label="30-second infrastructure availability"><span id="liveIis" class="health-probe" data-state="unknown" role="status" tabindex="0" aria-label="IIS: 30-second check unavailable" title="IIS: awaiting fresh 30-second reading"><span class="probe-dot" aria-hidden="true"></span>IIS</span><span id="liveSql" class="health-probe" data-state="unknown" role="status" tabindex="0" aria-label="SQL Server: 30-second check unavailable" title="SQL Server: awaiting fresh 30-second reading"><span class="probe-dot" aria-hidden="true"></span>SQL</span><span id="healthRefreshCountdown" class="health-refresh-countdown" title="Seconds since the last successful IIS/SQL heartbeat refresh">--</span></div><div class="toolbar"><nav class="tabnav" role="tablist" aria-label="Operations areas">
+<header class="mast"><div class="brand"><div class="brandmark">◈</div><div class="brand-copy"><div class="eyebrow">Infrastructure intelligence</div><h1>APP100 · Private Operations Command Center</h1><span id="collectionTime" class="collected-at" aria-label="Latest published collection time">Awaiting published snapshot</span></div></div><div class="health-probes" aria-label="30-second infrastructure availability"><span id="liveIis" class="health-probe" data-state="unknown" role="status" tabindex="0" aria-label="IIS: 30-second check unavailable" title="IIS: awaiting fresh 30-second reading"><span class="probe-dot" aria-hidden="true"></span>IIS</span><span id="liveSql" class="health-probe" data-state="unknown" role="status" tabindex="0" aria-label="SQL Server: 30-second check unavailable" title="SQL Server: awaiting fresh 30-second reading"><span class="probe-dot" aria-hidden="true"></span>SQL</span><button type="button" id="healthRefreshCountdown" class="health-refresh-countdown" title="Heartbeat refresh status; tap for details" aria-label="Heartbeat refresh status">--</button></div><div class="toolbar"><nav class="tabnav" role="tablist" aria-label="Operations areas">
 <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="overview">Dashboard</button>
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="jobs">SQL Jobs</button>
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="iis">IIS</button>
@@ -430,10 +430,13 @@ function updateHeartbeatCountdown(){
  const counter=$('healthRefreshCountdown');
  if(!counter)return;
  const elapsed=Math.max(0,Math.floor((Date.now()-latestHeartbeatReceivedAt)/1000));
- counter.textContent=elapsed+'s';
- const status=lastHeartbeatPollError?' · '+lastHeartbeatPollError:' · last fast heartbeat request succeeded';
- counter.title='Seconds since last successful IIS/SQL heartbeat refresh: '+elapsed+status;
- counter.setAttribute('aria-label','Seconds since last successful IIS/SQL heartbeat refresh: '+elapsed+status);
+ const error=Boolean(lastHeartbeatPollError);
+ const errorCode=lastHeartbeatPollError.match(/GitHub API HTTP (\d{3})/);
+ counter.dataset.error=error?'true':'false';
+ counter.textContent=error?(errorCode?'HTTP '+errorCode[1]:'ERR'):elapsed+'s';
+ const status=error?'Heartbeat polling failed: '+lastHeartbeatPollError:'Last heartbeat refresh succeeded '+elapsed+' seconds ago';
+ counter.title=status+' (tap for details)';
+ counter.setAttribute('aria-label',status);
 }
 const HB_MAX_AGE_MS=75000, SNAPSHOT_PROBE_MAX_AGE_MS=15*60*1000;
 const HB_STATES=new Set(['healthy','slow','error']);
@@ -723,6 +726,10 @@ try{
  if(remembered){authToken=remembered;rememberRequested=true;$('authError').textContent='Restoring saved access...';refresh(false)}
 }catch(_){$('authError').textContent='Persistent browser storage is unavailable. Enter a token to unlock.'}
 setInterval(()=>refresh(true),120000);setInterval(updateFreshness,30000);
+$('healthRefreshCountdown').addEventListener('click',()=>{
+ const seconds=Math.max(0,Math.floor((Date.now()-latestHeartbeatReceivedAt)/1000));
+ alert(lastHeartbeatPollError?'IIS/SQL heartbeat request failed: '+lastHeartbeatPollError:'IIS/SQL heartbeat request succeeded '+seconds+' seconds ago.');
+});
 setInterval(refreshHeartbeat,HEARTBEAT_POLL_INTERVAL_MS);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshHeartbeat()});
 window.addEventListener('pageshow',()=>refreshHeartbeat());
