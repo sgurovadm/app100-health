@@ -485,8 +485,11 @@ async function refreshHeartbeat(){
   // body is updated every 30 seconds by the installed worker. No new public
   // endpoint, task, or 2,880-commits-per-day data branch is needed.
   const url='https://api.github.com/repos/sgurovadm/app100_operations/issues/131';
+  // Rendering already has a user-authorized Issues: Read/write token.
+  // Use it for the read-only heartbeat; keep the dashboard Contents token for snapshots.
+  const issueToken=(typeof renderAccessToken!=='undefined'&&renderAccessToken)?renderAccessToken:authToken;
   const resp=await fetch(url,{cache:'no-store',mode:'cors',headers:{
-   'Accept':'application/vnd.github+json','Authorization':'Bearer '+authToken,
+   'Accept':'application/vnd.github+json','Authorization':'Bearer '+issueToken,
    'X-GitHub-Api-Version':'2022-11-28'},signal:AbortSignal.timeout(7000)});
   if(!resp.ok)throw Error('GitHub API HTTP '+resp.status+(resp.status===403?' (check Issues: read permission on app100_operations token)':''));
   const issue=await resp.json();
