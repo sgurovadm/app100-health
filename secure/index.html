@@ -355,17 +355,17 @@ body.render-modal-open{overflow:hidden}
 <button class="button primary" id="renderCatalogUse" type="button" disabled>Render full viewport</button>
 <button id="renderCatalogRefresh" type="button" class="button" title="Refresh catalog" aria-label="Refresh catalog">↻</button></div><div id="renderCatalogStatus" class="render-catalog-status" role="status" aria-live="polite">Unlock Health to load the source directory.</div><div class="render-chat" id="renderChat" role="log" aria-label="Render conversation" aria-live="polite" aria-relevant="additions text"><div class="render-empty" id="renderEmpty"><p>What would you like to render?</p><div class="render-suggestions" aria-label="Suggested requests"><button type="button" class="render-suggestion" data-prompt="Show corporate dashboard version 180">Corporate v180</button><button type="button" class="render-suggestion" data-prompt="Show AI Work Desk">AI Work Desk</button><button type="button" class="render-suggestion" data-prompt="Show grid dashboard">Grid dashboard</button><button type="button" class="render-suggestion" id="sqlInsightsPill" data-sql-mode="1" aria-controls="sqlInsightsPanel" aria-expanded="false">SQL Insights</button></div><span>Live image previews appear in this conversation.</span></div></div>
 <section id="sqlInsightsPanel" class="sql-insights-panel" aria-label="SQL Insights" hidden>
-<div class="sql-insights-head"><strong>SQL Insights</strong><button type="button" id="sqlBackToRenderer" class="button">← Renderer</button></div>
-<div class="subtle">Query the approved APP100 SQL sources. Results are read-only and returned from the private operations worker.</div>
+<div class="sql-insights-head"><strong>SQL Insights</strong><button type="button" id="sqlBackToRenderer" class="button" aria-label="Return to application renderer">← Back to Renderer</button></div>
+<div class="subtle">Run only reviewed, read-only SQL templates on APP100. Results and failures appear below; no external execution links are needed.</div>
 <form id="sqlInsightsForm" class="sql-insights-form">
 <label for="sqlInsightsTarget">Database<select id="sqlInsightsTarget"><option value="corporate">Corporate dashboards</option><option value="its">ITS dashboard</option></select></label>
 <label for="sqlInsightsQuery">Reviewed query<select id="sqlInsightsQuery"></select></label>
 <label id="sqlInsightsLayoutRow" for="sqlInsightsLayout">Saved layout version<input id="sqlInsightsLayout" type="number" inputmode="numeric" min="1" max="999999" value="211" required></label>
 <div id="sqlInsightsPeriod" class="sql-insights-period" hidden><label for="sqlInsightsStart">From (inclusive)<input id="sqlInsightsStart" type="date"></label><label for="sqlInsightsEnd">To (exclusive)<input id="sqlInsightsEnd" type="date"></label></div>
-<label for="sqlInsightsQuestion">Question / context (not sent to SQL Server)<textarea id="sqlInsightsQuestion" rows="2" maxlength="240" placeholder="e.g. Show the saved layout metadata for version 211"></textarea></label>
+<label for="sqlInsightsQuestion">Your note (optional, not executed)<textarea id="sqlInsightsQuestion" rows="2" maxlength="240" placeholder="Only the selected approved SQL template is executed; this field is for your own notes."></textarea></label>
 <div class="sql-insights-controls"><button id="sqlInsightsRun" type="submit" class="button primary">Run approved SQL</button><button id="sqlInsightsClear" type="button" class="button">Clear results</button></div>
 </form>
-<div id="sqlInsightsStatus" class="render-catalog-status" role="status" aria-live="polite">Choose a reviewed read-only query. Arbitrary SQL is not accepted.</div>
+<div id="sqlInsightsStatus" class="sql-insights-status" role="status" aria-live="polite">Choose a reviewed, read-only SQL query. Raw SQL entered in the note field is not executed.</div>
 <div id="sqlInsightsOutput" class="sql-insights-output" aria-label="SQL query result"></div>
 </section>
 <div class="render-sql-quick" id="renderSqlQuick"><button type="button" class="render-suggestion" id="renderSqlQuickButton" aria-controls="sqlInsightsPanel">SQL Insights</button></div>
@@ -643,7 +643,10 @@ setInterval(()=>refresh(true),120000);setInterval(updateFreshness,30000);
 #tab-render .sql-insights-output table{border-collapse:collapse;width:100%}
 #tab-render .sql-insights-output th,#tab-render .sql-insights-output td{padding:6px 8px;border:1px solid #dfe5ee;text-align:left;white-space:nowrap}
 #tab-render .sql-insights-output th{background:#f3f6fb}
-#tab-render.sql-mode .render-catalog-toolbar,#tab-render.sql-mode .render-catalog-status,#tab-render.sql-mode #renderChat,#tab-render.sql-mode #renderForm{display:none}
+#tab-render.sql-mode .render-head,#tab-render.sql-mode .render-catalog-toolbar,#tab-render.sql-mode > .render-catalog-status,#tab-render.sql-mode #renderChat,#tab-render.sql-mode #renderForm,#tab-render.sql-mode .render-help,#tab-render.sql-mode #renderSqlQuick{display:none}
+#tab-render.sql-mode .render-panel > .render-catalog-status{display:none}
+#tab-render .sql-insights-status{font-size:11px;color:#52607a;line-height:1.5;white-space:normal}
+#tab-render.sql-mode .sql-insights-panel{min-height:250px}
 @media(max-width:700px){#tab-render .sql-insights-form{grid-template-columns:1fr}#tab-render .sql-insights-form label[for="sqlInsightsQuestion"],#tab-render .sql-insights-period,#tab-render .sql-insights-controls{grid-column:1}}
 </style>
 <script src="./sql-insights.js?v=20261208-sql2"></script></body></html>
