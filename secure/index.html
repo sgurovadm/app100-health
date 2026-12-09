@@ -336,7 +336,7 @@ body.render-modal-open{overflow:hidden}
 </div>
 <div class="shell">
 <div id="pullIndicator" role="status" aria-live="polite" aria-hidden="true">↓ Pull to refresh</div>
-<header class="mast"><div class="brand"><div class="brandmark">◈</div><div class="brand-copy"><div class="eyebrow">Infrastructure intelligence</div><h1>APP100 · Private Operations Command Center</h1><span id="collectionTime" class="collected-at" aria-label="Latest published collection time">Awaiting published snapshot</span></div></div><div class="health-probes" aria-label="30-second infrastructure availability"><span id="liveIis" class="health-probe" data-state="unknown" role="status" tabindex="0" aria-label="IIS: 30-second check unavailable" title="IIS: awaiting fresh 30-second reading"><span class="probe-dot" aria-hidden="true"></span>IIS</span><span id="liveSql" class="health-probe" data-state="unknown" role="status" tabindex="0" aria-label="SQL Server: 30-second check unavailable" title="SQL Server: awaiting fresh 30-second reading"><span class="probe-dot" aria-hidden="true"></span>SQL</span><span id="healthRefreshCountdown" class="health-refresh-countdown" title="Seconds until the next GitHub heartbeat poll; not the full snapshot publication">30s</span></div><div class="toolbar"><nav class="tabnav" role="tablist" aria-label="Operations areas">
+<header class="mast"><div class="brand"><div class="brandmark">◈</div><div class="brand-copy"><div class="eyebrow">Infrastructure intelligence</div><h1>APP100 · Private Operations Command Center</h1><span id="collectionTime" class="collected-at" aria-label="Latest published collection time">Awaiting published snapshot</span></div></div><div class="health-probes" aria-label="30-second infrastructure availability"><span id="liveIis" class="health-probe" data-state="unknown" role="status" tabindex="0" aria-label="IIS: 30-second check unavailable" title="IIS: awaiting fresh 30-second reading"><span class="probe-dot" aria-hidden="true"></span>IIS</span><span id="liveSql" class="health-probe" data-state="unknown" role="status" tabindex="0" aria-label="SQL Server: 30-second check unavailable" title="SQL Server: awaiting fresh 30-second reading"><span class="probe-dot" aria-hidden="true"></span>SQL</span><span id="healthRefreshCountdown" class="health-refresh-countdown" title="Seconds since the most recently received new IIS/SQL heartbeat">--</span></div><div class="toolbar"><nav class="tabnav" role="tablist" aria-label="Operations areas">
 <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="overview">Dashboard</button>
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="jobs">SQL Jobs</button>
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="iis">IIS</button>
@@ -416,7 +416,7 @@ function forgetToken(){
  $('authToken').value='';$('rememberBrowser').checked=false;
 }
 function lockDashboard(message){
- forgetToken();current=null;liveHeartbeat=null;displayHeartbeat();document.body.classList.add('locked');
+ forgetToken();current=null;liveHeartbeat=null;latestHeartbeatCheckedUtc=null;latestHeartbeatReceivedAt=null;displayHeartbeat();updateHeartbeatCountdown();document.body.classList.add('locked');
  $('authGate').style.display='grid';$('authError').textContent=message||'';
 }
 
@@ -425,13 +425,14 @@ function lockDashboard(message){
 // publication). The snapshot must NEVER be described as a 30-second measurement.
 let liveHeartbeat=null,heartbeatRequestPending=false;
 const HEARTBEAT_POLL_INTERVAL_MS=30000;
-let nextHeartbeatPollAt=Date.now()+HEARTBEAT_POLL_INTERVAL_MS;
+let latestHeartbeatCheckedUtc=null,latestHeartbeatReceivedAt=null;
 function updateHeartbeatCountdown(){
  const counter=$('healthRefreshCountdown');
  if(!counter)return;
- const remaining=Math.max(0,Math.ceil((nextHeartbeatPollAt-Date.now())/1000));
- counter.textContent=(!authToken||document.body.classList.contains('locked'))?'--':remaining+'s';
- counter.setAttribute('aria-label','Next 30-second heartbeat poll in '+remaining+' seconds');
+ const locked=!authToken||document.body.classList.contains('locked');
+ const elapsed=latestHeartbeatReceivedAt===null?null:Math.max(0,Math.floor((Date.now()-latestHeartbeatReceivedAt)/1000));
+ counter.textContent=locked||elapsed===null?'--':elapsed+'s';
+ counter.setAttribute('aria-label',locked||elapsed===null?'No received IIS/SQL heartbeat yet':'Seconds since newest IIS/SQL heartbeat was received: '+elapsed);
 }
 const HB_MAX_AGE_MS=75000, SNAPSHOT_PROBE_MAX_AGE_MS=15*60*1000;
 const HB_STATES=new Set(['healthy','slow','error']);
@@ -494,8 +495,12 @@ async function refreshHeartbeat(){
      !validHeartbeatProbe(data.sql)||typeof data.checked_utc!=='string')
     throw Error('Fast probe not yet installed');
   liveHeartbeat=data;
+  if(data.checked_utc!==latestHeartbeatCheckedUtc){
+   latestHeartbeatCheckedUtc=data.checked_utc;
+   latestHeartbeatReceivedAt=Date.now();
+  }
  }catch(_){liveHeartbeat=null}
- finally{heartbeatRequestPending=false;displayHeartbeat()}
+ finally{heartbeatRequestPending=false;displayHeartbeat();updateHeartbeatCountdown()}
 }
 let selectedTab='overview',sitePage=0,jobPage=0;
 const pageSize=()=>Math.max(2,Math.min(12,Math.floor((window.innerHeight-290)/34)));
@@ -719,7 +724,7 @@ try{
  if(remembered){authToken=remembered;rememberRequested=true;$('authError').textContent='Restoring saved access...';refresh(false)}
 }catch(_){$('authError').textContent='Persistent browser storage is unavailable. Enter a token to unlock.'}
 setInterval(()=>refresh(true),120000);setInterval(updateFreshness,30000);
-setInterval(()=>{nextHeartbeatPollAt=Date.now()+HEARTBEAT_POLL_INTERVAL_MS;refreshHeartbeat();updateHeartbeatCountdown()},HEARTBEAT_POLL_INTERVAL_MS);
+setInterval(refreshHeartbeat,HEARTBEAT_POLL_INTERVAL_MS);
 setInterval(updateHeartbeatCountdown,1000);setInterval(displayHeartbeat,5000);displayHeartbeat();updateHeartbeatCountdown();
 </script><style>
 #tab-render .render-catalog-toolbar{display:grid;grid-template-columns:minmax(145px,1fr) minmax(210px,1.35fr) minmax(180px,1.2fr) minmax(100px,.48fr) auto auto;align-items:end;gap:6px;flex:0 0 auto}
