@@ -472,7 +472,7 @@ async function refreshHeartbeat(){
   if(!resp.ok)throw Error('Fast feed unavailable');
   const file=await resp.json();
   if(file.type!=='file'||file.encoding!=='base64'||typeof file.content!=='string')throw Error('Unexpected feed');
-  const decoded=Uint8Array.from(atob(file.content.replace(/\\s/g,'')),c=>c.charCodeAt(0));
+  const decoded=Uint8Array.from(atob(file.content.replace(/\s/g,'')),c=>c.charCodeAt(0));
   if(decoded.length>4096)throw Error('Oversize feed');
   const data=JSON.parse(new TextDecoder().decode(decoded));
   if(data.schema!==1||!validHeartbeatProbe(data.iis)||!validHeartbeatProbe(data.sql)||typeof data.checked_utc!=='string')throw Error('Invalid feed');
