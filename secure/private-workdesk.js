@@ -5,6 +5,69 @@
  const byId=id=>document.getElementById(id);
  const gh='https://api.github.com/repos/sgurovadm/app100_operations';
  let cached=null, fetchedAt=0, inFlight=false, requestEpoch=0;
+ // Default to the attention-first queue. Clicking a header switches to that
+ // column; clicking it again reverses its order.
+ let sortColumn=null, sortDirection='asc';
+ const sortColumns=['priority','id','stage','category','updated_utc'];
+ const stateRank={Blocked:0,InProgress:1,Open:2};
+ const priorityRank={high:0,normal:1,low:2};
+ function compareItems(a,b,column){
+  if(column==='id')return a.id-b.id;
+  if(column==='updated_utc')return String(a.updated_utc).localeCompare(String(b.updated_utc));
+  if(column==='priority')return (priorityRank[a.priority?.toLowerCase()]??3)-
+    (priorityRank[b.priority?.toLowerCase()]??3) ||
+    String(a.priority).localeCompare(String(b.priority),undefined,{sensitivity:'base'});
+  if(column==='stage')return (stateRank[a.stage]??3)-(stateRank[b.stage]??3) ||
+    String(a.stage).localeCompare(String(b.stage),undefined,{sensitivity:'base'});
+  return String(a.category).localeCompare(String(b.category),undefined,{sensitivity:'base',numeric:true});
+ }
+ function sortItems(items){
+  return [...items].sort((a,b)=>{
+   if(sortColumn){
+    const delta=compareItems(a,b,sortColumn);
+    return (sortDirection==='asc'?delta:-delta) || b.id-a.id;
+   }
+   return compareItems(a,b,'stage') || compareItems(a,b,'priority') ||
+     compareItems(b,a,'updated_utc') || b.id-a.id;
+  });
+ }
+ function initSorting(){
+  const headings=[...byId('workTable').querySelectorAll('thead th')];
+  headings.forEach((head,index)=>{
+   const key=sortColumns[index];
+   if(!key)return;
+   const caption=head.textContent.trim();
+   const button=document.createElement('button');
+   button.type='button';button.className='work-sort-button';
+   button.textContent=caption;
+   button.title='Sort by '+caption;
+   button.setAttribute('aria-label','Sort by '+caption);
+   head.replaceChildren(button);
+   head.setAttribute('aria-sort','none');
+   button.addEventListener('click',()=>{
+    if(sortColumn===key)sortDirection=sortDirection==='asc'?'desc':'asc';
+    else {sortColumn=key;sortDirection=key==='updated_utc'?'desc':'asc';}
+    updateSortHeaders();
+    renderPrivate();
+   });
+  });
+  updateSortHeaders();
+ }
+ function updateSortHeaders(){
+  const heads=[...byId('workTable').querySelectorAll('thead th')];
+  heads.forEach((head,index)=>{
+   const chosen=sortColumns[index]===sortColumn;
+   head.setAttribute('aria-sort',chosen?(sortDirection==='asc'?'ascending':'descending'):'none');
+   const button=head.querySelector('button');
+   if(button){
+    const name=['Priority','Request','Stage','Category','Updated UTC'][index];
+    const next=chosen?(sortDirection==='asc'?'descending':'ascending'):
+      (index===4?'descending':'ascending');
+    button.setAttribute('aria-label','Sort '+name+' '+next);
+    button.textContent=name+(chosen?(sortDirection==='asc'?' ▲':' ▼'):' ↕');
+   }
+  });
+ }
  const headers=token=>({Accept:'application/vnd.github+json',
   Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28',
   'Content-Type':'application/json'});
@@ -32,12 +95,7 @@
   status('Private · '+cached.pending_count+' pending'+(cached.limited?' · first 100 shown':''));
   // Current attention first: blocked, in progress, then open; high priority
   // before normal/low within each group, most recently updated first.
-  const stateRank={Blocked:0,InProgress:1,Open:2};
-  const priorityRank={high:0,normal:1,low:2};
-  const sorted=[...cached.items].sort((a,b)=>
-   (stateRank[a.stage]??3)-(stateRank[b.stage]??3) ||
-   (priorityRank[a.priority?.toLowerCase()]??3)-(priorityRank[b.priority?.toLowerCase()]??3) ||
-   String(b.updated_utc).localeCompare(String(a.updated_utc)) || b.id-a.id);
+  const sorted=sortItems(cached.items);
   for(const item of sorted){
    const tr=document.createElement('tr');
    for(const value of [item.priority,'Assignment #'+item.id,item.stage,item.category,fmtTime(item.updated_utc)]){
@@ -136,6 +194,7 @@
   }
  }
  window.refreshPrivateWorkDesk=load;
+ initSorting();
  byId('workReload').addEventListener('click',()=>load(true));
  document.addEventListener('app100:tab',event=>{if(event.detail==='workdesk')load()});
 })();
