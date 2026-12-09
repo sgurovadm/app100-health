@@ -32,21 +32,21 @@
   status('Private · '+cached.pending_count+' pending'+(cached.limited?' · first 100 shown':''));
   for(const item of cached.items){
    const tr=document.createElement('tr');
-   for(const value of [item.priority,'Work item #'+item.id,item.stage,item.category,fmtTime(item.updated_utc)]){
+   for(const value of [item.priority,'Assignment #'+item.id,item.stage,item.category,fmtTime(item.updated_utc)]){
     const td=document.createElement('td');td.textContent=String(value||'—');tr.append(td);
    }
    // The title/subject/email are deliberately not transported to GitHub.
    const request=tr.children[1];
    const link=document.createElement('a');
-   link.href='https://analytics.camhydro.com/ai_devforge/Work/Details/'+item.id;
+   link.href='https://analytics.camhydro.com/ai_devforge/My/Details/'+item.id;
    link.target='_blank';link.rel='noopener noreferrer';
-   link.textContent='Work item #'+item.id;
+   link.textContent='Assignment #'+item.id;
    request.replaceChildren(link);
    body.append(tr);
   }
   if(!cached.items.length){
    const row=document.createElement('tr'),cell=document.createElement('td');
-   cell.colSpan=5;cell.textContent='No pending work items in the verified private queue.';
+   cell.colSpan=5;cell.textContent='No open, in-progress or blocked assignments requiring your attention.';
    row.append(cell);body.append(row);
   }
   return true;
@@ -111,6 +111,11 @@
      'APP100 cannot read dbo.vw_App100PendingWork yet. Run the one-time SQL view setup on APP100.';
     throw Error(message);
    }
+   // Reject the legacy WorkItem/NeedsReview feed: it is not the user's
+   // completion-aware assignment queue and must never be shown as pending.
+   if(receipt.items.some(item=>!['Open','InProgress','Blocked'].includes(item.stage)||
+       item.category!=='assignment'))
+    throw Error('The APP100 SQL view is still using historical WorkItem stages. Apply the updated My Work pending-view SQL setup.');
    cached=receipt;fetchedAt=Date.now();
    renderPrivate();
   }catch(err){
