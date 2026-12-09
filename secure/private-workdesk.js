@@ -28,9 +28,17 @@
   byId('workMessage').classList.add('hide');
   table.classList.remove('hide');
   byId('pending').textContent=Number(cached.pending_count).toLocaleString();
-  byId('pendingFoot').textContent='Private queue metadata · APP100';
+  byId('pendingFoot').textContent='Open My Work assignments · APP100';
   status('Private · '+cached.pending_count+' pending'+(cached.limited?' · first 100 shown':''));
-  for(const item of cached.items){
+  // Current attention first: blocked, in progress, then open; high priority
+  // before normal/low within each group, most recently updated first.
+  const stateRank={Blocked:0,InProgress:1,Open:2};
+  const priorityRank={high:0,normal:1,low:2};
+  const sorted=[...cached.items].sort((a,b)=>
+   (stateRank[a.stage]??3)-(stateRank[b.stage]??3) ||
+   (priorityRank[a.priority?.toLowerCase()]??3)-(priorityRank[b.priority?.toLowerCase()]??3) ||
+   String(b.updated_utc).localeCompare(String(a.updated_utc)) || b.id-a.id);
+  for(const item of sorted){
    const tr=document.createElement('tr');
    for(const value of [item.priority,'Assignment #'+item.id,item.stage,item.category,fmtTime(item.updated_utc)]){
     const td=document.createElement('td');td.textContent=String(value||'—');tr.append(td);
