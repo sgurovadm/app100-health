@@ -419,40 +419,64 @@ function lockDashboard(message){
  $('authGate').style.display='grid';$('authError').textContent=message||'';
 }
 
-// Fast status is deliberately independent from the slower published health snapshot.
-// A missing private heartbeat feed is UNKNOWN, never inferred healthy from SQL job history.
-let liveHeartbeat=null,heartbeatRequestPending=false;
-const HB_MAX_AGE_MS=75000, HB_STATES=new Set(['healthy','slow','error']);
+// Two read-only signal sources: a true fast heartbeat when installed and, as a
+// fallback, the existing authenticated APP100 private snapshot (approximately 10-minute
+// publication). The snapshot must NEVER be described as a 30-second measurement.
+let liveHeartbeat=null,heartbeatRequestPending=false,fastFeedMissingUntil=0;
+const HB_MAX_AGE_MS=75000, SNAPSHOT_PROBE_MAX_AGE_MS=15*60*1000;
+const HB_STATES=new Set(['healthy','slow','error']);
 function validHeartbeatProbe(p){return p&&HB_STATES.has(p.state)&&typeof p.reason==='string'&&p.reason.length<=160
  &&Number.isInteger(p.elapsed_ms)&&p.elapsed_ms>=0&&p.elapsed_ms<=15000}
+function snapshotProbe(key){
+ if(!current||!Array.isArray(current.sites)||typeof current.sql_ok!=='boolean')return null;
+ const at=Date.parse(current.collected_utc),age=Date.now()-at;
+ if(!Number.isFinite(at)||age< -120000||age>SNAPSHOT_PROBE_MAX_AGE_MS)return null;
+ if(key==='iis'){
+  // Only the configured root endpoint is a reasonable IIS availability proxy.
+  const site=current.sites.find(x=>x.app==='site-root');
+  if(!site||!Number.isInteger(site.elapsed_ms)||site.elapsed_ms<0)return null;
+  const state=site.state==='healthy'?'healthy':site.state==='slow'?'slow':site.state==='error'?'error':'unknown';
+  return {state,reason:'Published root HTTP '+site.http_status+'; content verified: '+Boolean(site.expected_content),
+   elapsed_ms:site.elapsed_ms,checked_at:at,source:'published IIS snapshot'};
+ }
+ return {state:current.sql_ok?'healthy':'error',
+  reason:current.sql_ok?'SQL Agent reporting connection succeeded':'SQL Agent reporting collection unavailable',
+  elapsed_ms:null,checked_at:at,source:'published SQL snapshot'};
+}
 function displayHeartbeat(){
  const time=liveHeartbeat?Date.parse(liveHeartbeat.checked_utc):NaN;
- const age=Date.now()-time;
- const verified=Number.isFinite(time)&&age>=-5000&&age<=HB_MAX_AGE_MS;
+ const fresh=Number.isFinite(time)&&Date.now()-time>=-5000&&Date.now()-time<=HB_MAX_AGE_MS;
  for(const [id,key,name] of [['liveIis','iis','IIS'],['liveSql','sql','SQL Server']]){
-  const element=$(id),p=verified?liveHeartbeat[key]:null;
-  const state=validHeartbeatProbe(p)?p.state:'unknown';
-  const reason=state==='unknown'?'No fresh authenticated 30-second heartbeat is available':p.reason;
-  const detail=state==='unknown'?'':(' · '+p.elapsed_ms+' ms · checked '+new Date(time).toLocaleTimeString());
+  const element=$(id);
+  const fast=fresh&&validHeartbeatProbe(liveHeartbeat[key])?liveHeartbeat[key]:null;
+  const probe=fast?{...fast,checked_at:time,source:'30-second heartbeat'}:snapshotProbe(key);
+  const state=probe&&HB_STATES.has(probe.state)?probe.state:'unknown';
   element.dataset.state=state;
-  const caption=name+': '+reason+detail;
+  const age=probe?Math.max(0,Math.floor((Date.now()-probe.checked_at)/1000)):null;
+  const detail=probe?' · '+probe.source+' · measured '+(age<60?age+' s':Math.floor(age/60)+' min')+' ago'
+    +(Number.isInteger(probe.elapsed_ms)?' · '+probe.elapsed_ms+' ms':''):'';
+  const note=probe?probe.reason:'No sufficiently recent verified health reading available';
+  const caption=name+': '+note+detail;
   element.title=caption;element.setAttribute('aria-label',caption);
  }
 }
 async function refreshHeartbeat(){
- if(heartbeatRequestPending||!authToken||document.body.classList.contains('locked')){displayHeartbeat();return}
+ if(heartbeatRequestPending||!authToken||document.body.classList.contains('locked')||Date.now()<fastFeedMissingUntil){
+  displayHeartbeat();return
+ }
  heartbeatRequestPending=true;
  try{
   const url='https://api.github.com/repos/sgurovadm/app100_operations/contents/health/heartbeat.json?ref=main';
   const resp=await fetch(url,{cache:'no-store',mode:'cors',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+authToken,'X-GitHub-Api-Version':'2022-11-28'},signal:AbortSignal.timeout(7000)});
-  if(!resp.ok)throw Error('Heartbeat source unavailable');
+  if(resp.status===404){fastFeedMissingUntil=Date.now()+10*60*1000;throw Error('Fast feed not installed')}
+  if(!resp.ok)throw Error('Fast feed unavailable');
   const file=await resp.json();
-  if(file.type!=='file'||file.encoding!=='base64'||typeof file.content!=='string')throw Error('Bad heartbeat source');
-  const decoded=Uint8Array.from(atob(file.content.replace(/\s/g,'')),c=>c.charCodeAt(0));
-  if(decoded.length>4096)throw Error('Heartbeat payload too large');
+  if(file.type!=='file'||file.encoding!=='base64'||typeof file.content!=='string')throw Error('Unexpected feed');
+  const decoded=Uint8Array.from(atob(file.content.replace(/\\s/g,'')),c=>c.charCodeAt(0));
+  if(decoded.length>4096)throw Error('Oversize feed');
   const data=JSON.parse(new TextDecoder().decode(decoded));
-  if(data.schema!==1||!validHeartbeatProbe(data.iis)||!validHeartbeatProbe(data.sql)||typeof data.checked_utc!=='string')throw Error('Bad heartbeat schema');
-  liveHeartbeat=data;
+  if(data.schema!==1||!validHeartbeatProbe(data.iis)||!validHeartbeatProbe(data.sql)||typeof data.checked_utc!=='string')throw Error('Invalid feed');
+  liveHeartbeat=data;fastFeedMissingUntil=0;
  }catch(_){liveHeartbeat=null}
  finally{heartbeatRequestPending=false;displayHeartbeat()}
 }
@@ -584,7 +608,7 @@ async function refresh(silent){
   const next=JSON.parse(new TextDecoder().decode(bytes));
   if(!next||next.schema!==1||!Array.isArray(next.sites)||!Array.isArray(next.jobs))throw Error('Invalid private health snapshot schema');
   if(!current||new Date(next.collected_utc).getTime()>new Date(current.collected_utc).getTime())render(next);
-  receivedAt=Date.now();feedError='';updateFreshness();
+  receivedAt=Date.now();feedError='';updateFreshness();displayHeartbeat();
   if(rememberRequested){
    try{localStorage.setItem(TOKEN_STORAGE_KEY,authToken)}
    catch(_){$('notice').className='notice fail';$('notice').textContent='Browser storage is blocked; the token will be forgotten when you close this page.'}
