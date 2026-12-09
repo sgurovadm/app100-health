@@ -368,6 +368,7 @@ body.render-modal-open{overflow:hidden}
 <div id="sqlInsightsStatus" class="render-catalog-status" role="status" aria-live="polite">Choose a reviewed read-only query. Arbitrary SQL is not accepted.</div>
 <div id="sqlInsightsOutput" class="sql-insights-output" aria-label="SQL query result"></div>
 </section>
+<div class="render-sql-quick" id="renderSqlQuick"><button type="button" class="render-suggestion" id="renderSqlQuickButton" aria-controls="sqlInsightsPanel">SQL Insights</button></div>
 <form id="renderForm" class="render-composer"><label for="renderQuestion" class="sr-only">Describe what to render</label><textarea id="renderQuestion" rows="2" maxlength="240" placeholder="Show corporate dashboard version 180…" required></textarea><button id="renderSend" type="submit" class="button primary">Send</button></form>
 <div id="renderCredentials" class="render-credentials" hidden>
 <label for="renderAccessToken">Render access token</label>
@@ -622,7 +623,10 @@ setInterval(()=>refresh(true),120000);setInterval(updateFreshness,30000);
 @media(min-width:701px){#tab-render .render-catalog-toolbar label[hidden]+button{}}
 @media(max-width:900px){#tab-render .render-catalog-toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto}#tab-render .render-catalog-toolbar #renderLayoutBox{grid-column:1/2}#tab-render .render-catalog-toolbar #renderCatalogUse{grid-column:auto}}
 @media(max-width:700px){#tab-render .render-catalog-toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}#tab-render .render-catalog-toolbar label:nth-child(3){grid-column:1/3}#tab-render .render-catalog-toolbar #renderLayoutBox{grid-column:1}#tab-render .render-catalog-toolbar #renderCatalogUse{grid-column:2}#tab-render .render-catalog-toolbar #renderCatalogRefresh{grid-column:3;grid-row:1}}
-</style><script src="./render.js"></script><script src="./render-catalog.js"></script><style>
+</style><script src="./render.js?v=20261208-sql2"></script><script src="./render-catalog.js"></script><style>
+#tab-render .render-sql-quick{display:none;justify-content:center;padding:3px 8px 7px}
+#tab-render #renderChat:not(:has(#renderEmpty)) + .render-sql-quick{display:flex}
+#tab-render.sql-mode .render-sql-quick{display:none}
 #tab-render .sql-insights-panel[hidden]{display:none}
 #tab-render .sql-insights-panel{display:grid;gap:9px;padding:10px 12px;overflow:auto;flex:1;min-height:0}
 #tab-render .sql-insights-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -642,4 +646,4 @@ setInterval(()=>refresh(true),120000);setInterval(updateFreshness,30000);
 #tab-render.sql-mode .render-catalog-toolbar,#tab-render.sql-mode .render-catalog-status,#tab-render.sql-mode #renderChat,#tab-render.sql-mode #renderForm{display:none}
 @media(max-width:700px){#tab-render .sql-insights-form{grid-template-columns:1fr}#tab-render .sql-insights-form label[for="sqlInsightsQuestion"],#tab-render .sql-insights-period,#tab-render .sql-insights-controls{grid-column:1}}
 </style>
-<script src="./sql-insights.js"></script></body></html>
+<script src="./sql-insights.js?v=20261208-sql2"></script></body></html>
