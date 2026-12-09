@@ -353,7 +353,21 @@ body.render-modal-open{overflow:hidden}
 <label>3 · Individual visual (optional)<select id="renderCatalogVisual" aria-label="Optional individual visual" disabled><option value="">Entire page / layout</option></select></label>
 <label id="renderLayoutBox" hidden>Layout / version<input id="renderCatalogLayout" type="number" min="1" max="999999" step="1" inputmode="numeric" placeholder="e.g. 222"></label>
 <button class="button primary" id="renderCatalogUse" type="button" disabled>Render full viewport</button>
-<button id="renderCatalogRefresh" type="button" class="button" title="Refresh catalog" aria-label="Refresh catalog">↻</button></div><div id="renderCatalogStatus" class="render-catalog-status" role="status" aria-live="polite">Unlock Health to load the source directory.</div><div class="render-chat" id="renderChat" role="log" aria-label="Render conversation" aria-live="polite" aria-relevant="additions text"><div class="render-empty" id="renderEmpty"><p>What would you like to render?</p><div class="render-suggestions" aria-label="Suggested requests"><button type="button" class="render-suggestion" data-prompt="Show corporate dashboard version 180">Corporate v180</button><button type="button" class="render-suggestion" data-prompt="Show AI Work Desk">AI Work Desk</button><button type="button" class="render-suggestion" data-prompt="Show grid dashboard">Grid dashboard</button></div><span>Live image previews appear in this conversation.</span></div></div>
+<button id="renderCatalogRefresh" type="button" class="button" title="Refresh catalog" aria-label="Refresh catalog">↻</button></div><div id="renderCatalogStatus" class="render-catalog-status" role="status" aria-live="polite">Unlock Health to load the source directory.</div><div class="render-chat" id="renderChat" role="log" aria-label="Render conversation" aria-live="polite" aria-relevant="additions text"><div class="render-empty" id="renderEmpty"><p>What would you like to render?</p><div class="render-suggestions" aria-label="Suggested requests"><button type="button" class="render-suggestion" data-prompt="Show corporate dashboard version 180">Corporate v180</button><button type="button" class="render-suggestion" data-prompt="Show AI Work Desk">AI Work Desk</button><button type="button" class="render-suggestion" data-prompt="Show grid dashboard">Grid dashboard</button><button type="button" class="render-suggestion" id="sqlInsightsPill" data-sql-mode="1" aria-controls="sqlInsightsPanel" aria-expanded="false">SQL Insights</button></div><span>Live image previews appear in this conversation.</span></div></div>
+<section id="sqlInsightsPanel" class="sql-insights-panel" aria-label="SQL Insights" hidden>
+<div class="sql-insights-head"><strong>SQL Insights</strong><button type="button" id="sqlBackToRenderer" class="button">← Renderer</button></div>
+<div class="subtle">Query the approved APP100 SQL sources. Results are read-only and returned from the private operations worker.</div>
+<form id="sqlInsightsForm" class="sql-insights-form">
+<label for="sqlInsightsTarget">Database<select id="sqlInsightsTarget"><option value="corporate">Corporate dashboards</option><option value="its">ITS dashboard</option></select></label>
+<label for="sqlInsightsQuery">Reviewed query<select id="sqlInsightsQuery"></select></label>
+<label id="sqlInsightsLayoutRow" for="sqlInsightsLayout">Saved layout version<input id="sqlInsightsLayout" type="number" inputmode="numeric" min="1" max="999999" value="211" required></label>
+<div id="sqlInsightsPeriod" class="sql-insights-period" hidden><label for="sqlInsightsStart">From (inclusive)<input id="sqlInsightsStart" type="date"></label><label for="sqlInsightsEnd">To (exclusive)<input id="sqlInsightsEnd" type="date"></label></div>
+<label for="sqlInsightsQuestion">Question / context (not sent to SQL Server)<textarea id="sqlInsightsQuestion" rows="2" maxlength="240" placeholder="e.g. Show the saved layout metadata for version 211"></textarea></label>
+<div class="sql-insights-controls"><button id="sqlInsightsRun" type="submit" class="button primary">Run approved SQL</button><button id="sqlInsightsClear" type="button" class="button">Clear results</button></div>
+</form>
+<div id="sqlInsightsStatus" class="render-catalog-status" role="status" aria-live="polite">Choose a reviewed read-only query. Arbitrary SQL is not accepted.</div>
+<div id="sqlInsightsOutput" class="sql-insights-output" aria-label="SQL query result"></div>
+</section>
 <form id="renderForm" class="render-composer"><label for="renderQuestion" class="sr-only">Describe what to render</label><textarea id="renderQuestion" rows="2" maxlength="240" placeholder="Show corporate dashboard version 180…" required></textarea><button id="renderSend" type="submit" class="button primary">Send</button></form>
 <div id="renderCredentials" class="render-credentials" hidden>
 <label for="renderAccessToken">Render access token</label>
@@ -608,4 +622,23 @@ setInterval(()=>refresh(true),120000);setInterval(updateFreshness,30000);
 @media(min-width:701px){#tab-render .render-catalog-toolbar label[hidden]+button{}}
 @media(max-width:900px){#tab-render .render-catalog-toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto}#tab-render .render-catalog-toolbar #renderLayoutBox{grid-column:1/2}#tab-render .render-catalog-toolbar #renderCatalogUse{grid-column:auto}}
 @media(max-width:700px){#tab-render .render-catalog-toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}#tab-render .render-catalog-toolbar label:nth-child(3){grid-column:1/3}#tab-render .render-catalog-toolbar #renderLayoutBox{grid-column:1}#tab-render .render-catalog-toolbar #renderCatalogUse{grid-column:2}#tab-render .render-catalog-toolbar #renderCatalogRefresh{grid-column:3;grid-row:1}}
-</style><script src="./render.js"></script><script src="./render-catalog.js"></script></body></html>
+</style><script src="./render.js"></script><script src="./render-catalog.js"></script><style>
+#tab-render .sql-insights-panel[hidden]{display:none}
+#tab-render .sql-insights-panel{display:grid;gap:9px;padding:10px 12px;overflow:auto;flex:1;min-height:0}
+#tab-render .sql-insights-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#tab-render .sql-insights-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
+#tab-render .sql-insights-form label{display:grid;gap:4px;font-size:11px;font-weight:600;color:#52607a}
+#tab-render .sql-insights-form input,#tab-render .sql-insights-form select,#tab-render .sql-insights-form textarea{width:100%;min-width:0;border:1px solid #d8dfeb;border-radius:7px;padding:8px;font-size:12px;background:#fff;color:#24304f}
+#tab-render .sql-insights-form label[for="sqlInsightsQuestion"]{grid-column:1/-1}
+#tab-render .sql-insights-period{display:flex;gap:8px;grid-column:1/-1}
+#tab-render .sql-insights-period[hidden]{display:none}
+#tab-render .sql-insights-period label{flex:1}
+#tab-render .sql-insights-controls{grid-column:1/-1;display:flex;gap:6px}
+#tab-render .sql-insights-output{overflow:auto;max-height:42vh;font-size:11px}
+#tab-render .sql-insights-output table{border-collapse:collapse;width:100%}
+#tab-render .sql-insights-output th,#tab-render .sql-insights-output td{padding:6px 8px;border:1px solid #dfe5ee;text-align:left;white-space:nowrap}
+#tab-render .sql-insights-output th{background:#f3f6fb}
+#tab-render.sql-mode .render-catalog-toolbar,#tab-render.sql-mode .render-catalog-status,#tab-render.sql-mode #renderChat,#tab-render.sql-mode #renderForm{display:none}
+@media(max-width:700px){#tab-render .sql-insights-form{grid-template-columns:1fr}#tab-render .sql-insights-form label[for="sqlInsightsQuestion"],#tab-render .sql-insights-period,#tab-render .sql-insights-controls{grid-column:1}}
+</style>
+<script src="./sql-insights.js"></script></body></html>
