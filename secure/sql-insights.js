@@ -12,33 +12,53 @@
  function activeCatalog(){return catalogs.get(el('sqlInsightsTarget').value)}
  function quoteIdentifier(name){return '['+name.replace(/\]/g,']]')+']'}
  function renderMatches(){
-  const box=el('sqlObjectMatches');box.replaceChildren();
+  const box=el('sqlObjectMatches');
+  box.replaceChildren();
   const current=activeCatalog(),term=el('sqlObjectSearch').value.trim().toLocaleLowerCase();
-  if(!current||current.rows.length===0)return;
-  const matches=current.rows.filter(row=>(row[0]+'.'+row[1]).toLocaleLowerCase().includes(term)).slice(0,40);
-  for(const row of matches){
-   const button=document.createElement('button');button.type='button';button.className='sql-object-match';button.setAttribute('role','option');
-   const name=document.createElement('span');name.textContent=row[0]+'.'+row[1];
-   const type=document.createElement('span');type.textContent=row[2];
-   button.append(name,type);
+  if(!current||!Array.isArray(current.rows)||current.rows.length===0){
+   box.hidden=true;
+   el('sqlObjectMatchCount').textContent=current?.done?'No queryable objects available.':'';
+   return;
+  }
+  const matched=current.rows.filter(row=>(String(row[0])+'.'+String(row[1])).toLocaleLowerCase().includes(term));
+  el('sqlObjectMatchCount').textContent=matched.length+' matching object'+(matched.length===1?'':'s')+
+    (matched.length>40?' · showing first 40':'')+
+    (current.done?'':' · catalog still loading');
+  box.hidden=false;
+  if(!matched.length){
+   const hint=document.createElement('p');
+   hint.className='sql-object-empty';
+   hint.textContent='No object names match "'+el('sqlObjectSearch').value.trim()+'".';
+   box.append(hint);
+   return;
+  }
+  for(const row of matched.slice(0,40)){
+   const schema=String(row[0]),object=String(row[1]),kind=String(row[2]);
+   const qualified=quoteIdentifier(schema)+'.'+quoteIdentifier(object);
+   const button=document.createElement('button');
+   button.type='button';
+   button.className='sql-object-match';
+   button.setAttribute('aria-label','Insert '+qualified+' into SQL editor');
+   const name=document.createElement('strong');name.className='sql-object-name';name.textContent=schema+'.'+object;
+   const detail=document.createElement('span');detail.className='sql-object-type';detail.textContent=kind;
+   const action=document.createElement('span');action.className='sql-object-action';action.textContent='Insert ↗';
+   button.append(name,detail,action);
    button.addEventListener('click',()=>{
-    const editor=el('sqlInsightsQuestion'),qualified=quoteIdentifier(row[0])+'.'+quoteIdentifier(row[1]);
+    const editor=el('sqlInsightsQuestion');
     const existing=editor.value;
     if(!existing.trim())editor.value='SELECT TOP (100) * FROM '+qualified;
-    else {
+    else{
      const start=editor.selectionStart,end=editor.selectionEnd;
      editor.value=existing.slice(0,start)+qualified+existing.slice(end);
      editor.setSelectionRange(start+qualified.length,start+qualified.length);
     }
     editor.focus();
+    status('Inserted '+qualified+' into SQL editor. Review the statement before running.');
    });
    box.append(button);
   }
-  if(current.rows.length&&matches.length===0){
-   const hint=document.createElement('span');hint.className='sql-object-state';
-   hint.textContent='No loaded object names match that substring.';box.append(hint);
-  }
  }
+
  async function requestCatalogPage(target,offset,generation){
   const token=el('renderAccessToken').value.trim();
   if(token)renderAccessToken=token;
