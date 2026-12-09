@@ -422,7 +422,7 @@ function lockDashboard(message){
 // Two read-only signal sources: a true fast heartbeat when installed and, as a
 // fallback, the existing authenticated APP100 private snapshot (approximately 10-minute
 // publication). The snapshot must NEVER be described as a 30-second measurement.
-let liveHeartbeat=null,heartbeatRequestPending=false,fastFeedMissingUntil=0;
+let liveHeartbeat=null,heartbeatRequestPending=false;
 const HB_MAX_AGE_MS=75000, SNAPSHOT_PROBE_MAX_AGE_MS=15*60*1000;
 const HB_STATES=new Set(['healthy','slow','error']);
 function validHeartbeatProbe(p){return p&&HB_STATES.has(p.state)&&typeof p.reason==='string'&&p.reason.length<=160
@@ -461,22 +461,29 @@ function displayHeartbeat(){
  }
 }
 async function refreshHeartbeat(){
- if(heartbeatRequestPending||!authToken||document.body.classList.contains('locked')||Date.now()<fastFeedMissingUntil){
-  displayHeartbeat();return
+ if(heartbeatRequestPending||!authToken||document.body.classList.contains('locked')){
+  displayHeartbeat();return;
  }
  heartbeatRequestPending=true;
  try{
-  const url='https://api.github.com/repos/sgurovadm/app100_operations/contents/health/heartbeat.json?ref=main';
-  const resp=await fetch(url,{cache:'no-store',mode:'cors',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+authToken,'X-GitHub-Api-Version':'2022-11-28'},signal:AbortSignal.timeout(7000)});
-  if(resp.status===404){fastFeedMissingUntil=Date.now()+10*60*1000;throw Error('Fast feed not installed')}
-  if(!resp.ok)throw Error('Fast feed unavailable');
-  const file=await resp.json();
-  if(file.type!=='file'||file.encoding!=='base64'||typeof file.content!=='string')throw Error('Unexpected feed');
-  const decoded=Uint8Array.from(atob(file.content.replace(/\s/g,'')),c=>c.charCodeAt(0));
-  if(decoded.length>4096)throw Error('Oversize feed');
-  const data=JSON.parse(new TextDecoder().decode(decoded));
-  if(data.schema!==1||!validHeartbeatProbe(data.iis)||!validHeartbeatProbe(data.sql)||typeof data.checked_utc!=='string')throw Error('Invalid feed');
-  liveHeartbeat=data;fastFeedMissingUntil=0;
+  // Read the existing private worker heartbeat issue. Its owner-controlled
+  // body is updated every 30 seconds by the installed worker. No new public
+  // endpoint, task, or 2,880-commits-per-day data branch is needed.
+  const url='https://api.github.com/repos/sgurovadm/app100_operations/issues/131';
+  const resp=await fetch(url,{cache:'no-store',mode:'cors',headers:{
+   'Accept':'application/vnd.github+json','Authorization':'Bearer '+authToken,
+   'X-GitHub-Api-Version':'2022-11-28'},signal:AbortSignal.timeout(7000)});
+  if(!resp.ok)throw Error('Private worker heartbeat unavailable');
+  const issue=await resp.json();
+  if(typeof issue.body!=='string'||issue.body.length>12000)throw Error('Invalid worker issue');
+  const match=/^\s*```json\s*\n([\s\S]*?)\n```\s*$/.exec(issue.body);
+  if(!match)throw Error('Worker issue is not a JSON heartbeat');
+  const body=JSON.parse(match[1]);
+  const data=body.fast_heartbeat;
+  if(!data||data.schema!==1||!validHeartbeatProbe(data.iis)||
+     !validHeartbeatProbe(data.sql)||typeof data.checked_utc!=='string')
+    throw Error('Fast probe not yet installed');
+  liveHeartbeat=data;
  }catch(_){liveHeartbeat=null}
  finally{heartbeatRequestPending=false;displayHeartbeat()}
 }
