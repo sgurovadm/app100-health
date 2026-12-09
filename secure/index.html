@@ -309,6 +309,15 @@ body.render-modal-open{overflow:hidden}
 .render-suggestion{padding:7px 9px;border-radius:16px;border:1px solid #cdd8ed;background:#fff;color:#171777;font-size:10px;font-weight:700}
 .render-suggestion:hover,.render-suggestion:focus-visible{background:#eef2ff}
 @media(max-width:850px){.render-reset{font-size:10px;padding:5px 7px}.render-empty{gap:7px;padding:6px}.render-suggestion{font-size:9px;padding:6px 7px}}
+/* Desktop: one header row. Mobile: title/timestamp at left, status dots at far right, tabs below. */
+.mast>.health-probes{margin-left:auto}
+@media(max-width:850px){
+ .mast{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:3px 5px;align-items:center}
+ .mast>.brand{grid-column:1;grid-row:1;width:auto;min-width:0;max-width:100%}
+ .mast>.health-probes{grid-column:2;grid-row:1;margin:0;align-self:center;justify-self:end}
+ .mast>.toolbar{grid-column:1/-1;grid-row:2;width:100%;min-width:0}
+ .mast .brand-copy{min-width:0}
+}
 </style></head>
 <body class="locked">
 <div id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle" style="position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:20px;background:#f3f6fb">
@@ -326,7 +335,7 @@ body.render-modal-open{overflow:hidden}
 </div>
 <div class="shell">
 <div id="pullIndicator" role="status" aria-live="polite" aria-hidden="true">↓ Pull to refresh</div>
-<header class="mast"><div class="brand"><div class="brandmark">◈</div><div class="brand-copy"><div class="eyebrow">Infrastructure intelligence</div><h1>APP100 · Private Operations Command Center</h1><span id="collectionTime" class="collected-at" aria-label="Latest published collection time">Awaiting published snapshot</span></div><div class="health-probes" aria-label="30-second infrastructure availability"><span id="liveIis" class="health-probe" data-state="unknown" role="status" tabindex="0" aria-label="IIS: 30-second check unavailable" title="IIS: awaiting fresh 30-second reading"><span class="probe-dot" aria-hidden="true"></span>IIS</span><span id="liveSql" class="health-probe" data-state="unknown" role="status" tabindex="0" aria-label="SQL Server: 30-second check unavailable" title="SQL Server: awaiting fresh 30-second reading"><span class="probe-dot" aria-hidden="true"></span>SQL</span></div></div><div class="toolbar"><nav class="tabnav" role="tablist" aria-label="Operations areas">
+<header class="mast"><div class="brand"><div class="brandmark">◈</div><div class="brand-copy"><div class="eyebrow">Infrastructure intelligence</div><h1>APP100 · Private Operations Command Center</h1><span id="collectionTime" class="collected-at" aria-label="Latest published collection time">Awaiting published snapshot</span></div></div><div class="health-probes" aria-label="30-second infrastructure availability"><span id="liveIis" class="health-probe" data-state="unknown" role="status" tabindex="0" aria-label="IIS: 30-second check unavailable" title="IIS: awaiting fresh 30-second reading"><span class="probe-dot" aria-hidden="true"></span>IIS</span><span id="liveSql" class="health-probe" data-state="unknown" role="status" tabindex="0" aria-label="SQL Server: 30-second check unavailable" title="SQL Server: awaiting fresh 30-second reading"><span class="probe-dot" aria-hidden="true"></span>SQL</span></div><div class="toolbar"><nav class="tabnav" role="tablist" aria-label="Operations areas">
 <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="overview">Dashboard</button>
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="jobs">SQL Jobs</button>
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="iis">IIS</button>
