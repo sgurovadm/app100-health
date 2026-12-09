@@ -147,5 +147,6 @@
  el('sqlInsightsForm').addEventListener('submit',submit);
  el('sqlInsightsClear').addEventListener('click',()=>{el('sqlInsightsOutput').replaceChildren();status('Results cleared. Only approved SELECT queries are available.')});
  el('sqlBackToRenderer').addEventListener('click',()=>showMode(false));
+ el('renderSqlQuickButton')?.addEventListener('click',()=>showMode(true));
  populate();
 })();
