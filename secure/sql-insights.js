@@ -159,7 +159,14 @@
   const area=el('sqlInsightsOutput');
   area.replaceChildren();
   const label=document.createElement('p');
-  label.textContent=rows.length+' row(s) · '+receipt.target+(receipt.result.truncated?' · truncated':'');
+  const info=receipt.result;
+  const shown=columns.length;
+  const total=Number.isInteger(info.total_columns)?info.total_columns:shown;
+  const notices=[];
+  if(info.columns_truncated)notices.push('showing first '+shown+' of '+total+' columns');
+  if(info.truncated)notices.push('rows capped by read-only preview limit');
+  if(info.values_truncated)notices.push('long cell values shortened to 256 characters');
+  label.textContent=rows.length+' row(s) · '+receipt.target+(notices.length?' · '+notices.join(' · '):'');
   area.append(label);
   if(!columns.length)return;
   const table=document.createElement('table'),thead=document.createElement('thead'),tr=document.createElement('tr');
