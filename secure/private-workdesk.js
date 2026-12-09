@@ -1,0 +1,128 @@
+'use strict';
+/* Private owner-only APP100 work queue metadata. Never uses the public health-data
+   branch. Receipts contain only ID, priority, stage, category and timestamp. */
+(() => {
+ const byId=id=>document.getElementById(id);
+ const gh='https://api.github.com/repos/sgurovadm/app100_operations';
+ let cached=null, fetchedAt=0, inFlight=false, requestEpoch=0;
+ const headers=token=>({Accept:'application/vnd.github+json',
+  Authorization:'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28',
+  'Content-Type':'application/json'});
+ const fmtTime=value=>{
+  if(typeof value!=='string')return '—';
+  const d=new Date(value);return Number.isFinite(d.getTime())?d.toLocaleString():'—';
+ };
+ function token(){
+  const supplied=byId('renderAccessToken')?.value.trim();
+  if(supplied)renderAccessToken=supplied;
+  return renderAccessToken||'';
+ }
+ function status(msg,bad=false){
+  byId('workStatus').textContent=msg;
+  byId('workStatus').style.color=bad?'#DC4B58':'';
+ }
+ function renderPrivate(){
+  if(!cached||cached.status!=='available')return false;
+  const body=byId('workRows'),table=byId('workTable');
+  body.replaceChildren();
+  byId('workMessage').classList.add('hide');
+  table.classList.remove('hide');
+  byId('pending').textContent=Number(cached.pending_count).toLocaleString();
+  byId('pendingFoot').textContent='Private queue metadata · APP100';
+  status('Private · '+cached.pending_count+' pending'+(cached.limited?' · first 100 shown':''));
+  for(const item of cached.items){
+   const tr=document.createElement('tr');
+   for(const value of [item.priority,'Work item #'+item.id,item.stage,item.category,fmtTime(item.updated_utc)]){
+    const td=document.createElement('td');td.textContent=String(value||'—');tr.append(td);
+   }
+   // The title/subject/email are deliberately not transported to GitHub.
+   const request=tr.children[1];
+   const link=document.createElement('a');
+   link.href='https://analytics.camhydro.com/ai_devforge/Work/Details/'+item.id;
+   link.target='_blank';link.rel='noopener noreferrer';
+   link.textContent='Work item #'+item.id;
+   request.replaceChildren(link);
+   body.append(tr);
+  }
+  if(!cached.items.length){
+   const row=document.createElement('tr'),cell=document.createElement('td');
+   cell.colSpan=5;cell.textContent='No pending work items in the verified private queue.';
+   row.append(cell);body.append(row);
+  }
+  return true;
+ }
+ window.renderPrivatePending=renderPrivate;
+ async function fetchJson(url,options){
+  const response=await fetch(url,{cache:'no-store',...options});
+  if(!response.ok)throw Error('GitHub HTTP '+response.status);
+  return response.json();
+ }
+ function validReceipt(info,id){
+  if(!info||info.schema!==1||info.action!=='workdesk.pending'||info.request!==id)return false;
+  if(info.status==='unavailable')return typeof info.error==='string';
+  if(info.status!=='available'||!Number.isSafeInteger(info.pending_count)||info.pending_count<0||
+     !Array.isArray(info.items)||info.items.length>100||typeof info.limited!=='boolean')return false;
+  return info.items.every(item=>item&&Number.isSafeInteger(item.id)&&item.id>0&&
+   ['priority','stage','category'].every(k=>typeof item[k]==='string'&&item[k].length<=32)&&
+   typeof item.updated_utc==='string'&&Object.keys(item).sort().join(',')===
+    'category,id,priority,stage,updated_utc');
+ }
+ async function load(force=false){
+  if(inFlight||document.body.classList.contains('locked'))return;
+  if(!force&&cached&&Date.now()-fetchedAt<120000){renderPrivate();return;}
+  const access=token();
+  if(!access){
+   cached=null;
+   status('Private access token needed',true);
+   byId('workMessage').classList.remove('hide');
+   byId('workTable').classList.add('hide');
+   byId('workMessage').textContent='Live Work Desk queue is private. Open Render → Change render access and supply the existing Issues: Read/write token, then use Refresh private queue.';
+   return;
+  }
+  const epoch=++requestEpoch;
+  inFlight=true;byId('workReload').disabled=true;
+  status('Checking private APP100 queue…');
+  try{
+   const id=crypto.randomUUID();
+   const issue=await fetchJson(gh+'/issues',{method:'POST',headers:headers(access),
+    body:JSON.stringify({title:'APP100 Work Desk Pending: private',
+      body:JSON.stringify({schema:1,action:'workdesk.pending',id})})});
+   if(!Number.isSafeInteger(issue.number)||issue.number<1)throw Error('Missing queue request ID');
+   saveRenderToken();
+   let receipt=null;
+   for(let attempt=0;attempt<50;attempt++){
+    if(epoch!==requestEpoch)return;
+    const replies=await fetchJson(gh+'/issues/'+issue.number+'/comments?per_page=100',
+      {headers:headers(access)});
+    for(const comment of replies){
+     if(comment.user?.login!=='github-actions[bot]'||typeof comment.body!=='string'||
+        !comment.body.startsWith('APP100_WORKDESK_PENDING\n'))continue;
+     const parsed=JSON.parse(comment.body.slice('APP100_WORKDESK_PENDING\n'.length));
+     if(!validReceipt(parsed,id))throw Error('Invalid private pending receipt');
+     receipt=parsed;break;
+    }
+    if(receipt)break;
+    await new Promise(r=>setTimeout(r,attempt<12?2500:4500));
+   }
+   if(!receipt)throw Error('APP100 pending queue did not respond');
+   if(receipt.status!=='available'){
+    const message=receipt.error==='pending_view_not_authorized'?
+     'APP100 SQL worker lacks SELECT on dbo.vw_App100PendingWork. Run the one-time read-only-view SQL setup.' :
+     'APP100 cannot read dbo.vw_App100PendingWork yet. Run the one-time SQL view setup on APP100.';
+    throw Error(message);
+   }
+   cached=receipt;fetchedAt=Date.now();
+   renderPrivate();
+  }catch(err){
+   status('Private queue unavailable',true);
+   byId('workMessage').classList.remove('hide');
+   byId('workTable').classList.add('hide');
+   byId('workMessage').textContent='Private APP100 queue: '+err.message+'. No empty-queue count was assumed.';
+  }finally{
+   inFlight=false;byId('workReload').disabled=false;
+  }
+ }
+ window.refreshPrivateWorkDesk=load;
+ byId('workReload').addEventListener('click',()=>load(true));
+ document.addEventListener('app100:tab',event=>{if(event.detail==='workdesk')load()});
+})();
