@@ -23,7 +23,7 @@
   panel.hidden=!sql;
   const pill=el('sqlInsightsPill');
   if(pill)pill.setAttribute('aria-expanded',String(sql));
-  if(sql){status('Only the reviewed, read-only query selected below will execute.');el('sqlInsightsQuestion').focus()}
+  if(sql){status('Select a reviewed SQL template. Only its pinned SQL is executed; the note field is not submitted.');el('sqlInsightsQuery').focus()}
  }
  window.openSqlInsights=()=>showMode(true);
  window.closeSqlInsights=()=>showMode(false);
@@ -85,6 +85,8 @@
   if(!entry){status('Choose an approved SQL query.',true);return}
   let params;
   try{params=paramsFor(entry)}catch(err){status(err.message,true);return}
+  const provided=el('renderAccessToken').value.trim();
+  if(provided)renderAccessToken=provided;
   if(!renderAccessToken){
    el('renderCredentials').hidden=false;
    status('Enter the private operations Issues: Read/write token under Change render access, then retry.',true);
@@ -117,8 +119,9 @@
    const issue=await api('/issues','POST',{title:'APP100 managed: SQL Insights '+entry.id,body:JSON.stringify(request)});
    if(!Number.isSafeInteger(issue.number)||issue.number<=0)throw Error('APP100 request ID missing.');
    saveRenderToken();
-   const link=document.createElement('a');link.href='https://github.com/sgurovadm/app100_operations/issues/'+issue.number;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Private execution #'+issue.number;
-   el('sqlInsightsOutput').replaceChildren(link);
+   const pending=document.createElement('p');
+   pending.textContent='Execution #'+issue.number+' submitted to APP100. Checking the private receipt here…';
+   el('sqlInsightsOutput').replaceChildren(pending);
    for(let attempt=0;attempt<90;attempt++){
     if(generation!==epoch)return;
     const comments=await api('/issues/'+issue.number+'/comments?per_page=100','GET');
@@ -132,14 +135,22 @@
       throw Error('APP100 SQL gateway failed'+(Number.isInteger(error)?' (stage '+error+')':'')+'. No database results were returned.');
      }
      verifiedRows(data);
-     status('Read-only SQL succeeded · private execution #'+issue.number);
+     status('Read-only SQL succeeded · execution #'+issue.number+' · results returned above');
      return;
     }
     status('APP100 SQL request #'+issue.number+' running…');
     await new Promise(resolve=>setTimeout(resolve,attempt<10?2500:4500));
    }
    throw Error('APP100 did not return a SQL execution receipt.');
-  }catch(err){if(generation===epoch)status('SQL unavailable: '+err.message,true)}
+  }catch(err){
+   if(generation===epoch){
+    const message='SQL unavailable: '+err.message;
+    status(message,true);
+    const result=el('sqlInsightsOutput');result.replaceChildren();
+    const explanation=document.createElement('p');explanation.textContent=message;
+    explanation.setAttribute('role','alert');result.append(explanation);
+   }
+  }
   finally{busy=false;el('sqlInsightsRun').disabled=false}
  }
  el('sqlInsightsTarget').addEventListener('change',populate);
