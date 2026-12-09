@@ -359,7 +359,7 @@ body.render-modal-open{overflow:hidden}
 <div class="subtle">Select a SQL connector, search its accessible tables and views, and insert an object into the query editor. The editor supports SELECT and joins.</div>
 <form id="sqlInsightsForm" class="sql-insights-form">
 <label for="sqlInsightsTarget">SQL connector<select id="sqlInsightsTarget"><option value="northstar" selected>Northstar_live · APP100</option><option value="corporate">Corporate dashboards · APP100</option><option value="its">ITS dashboard · APP100</option></select></label>
-<div class="sql-object-finder"><label for="sqlObjectSearch">Find queryable table or view<input id="sqlObjectSearch" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Type any part of a schema or object name" aria-controls="sqlObjectMatches" aria-autocomplete="list"></label><div class="sql-object-state" id="sqlObjectState" role="status" aria-live="polite">Catalog loads automatically when SQL Insights opens.</div><div id="sqlObjectMatches" class="sql-object-matches" role="listbox" aria-label="Matching queryable SQL objects"></div></div>
+<div class="sql-object-finder"><label for="sqlObjectSearch">Find queryable table or view<input id="sqlObjectSearch" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Type any part of a schema or object name" aria-controls="sqlObjectMatches" aria-autocomplete="list"></label><div class="sql-object-state" id="sqlObjectState" role="status" aria-live="polite">Catalog loads automatically when SQL Insights opens.</div><div class="sql-object-count" id="sqlObjectMatchCount" aria-live="polite"></div><div id="sqlObjectMatches" class="sql-object-matches" aria-label="Matching queryable SQL objects"></div></div>
 <label for="sqlInsightsQuestion" class="sql-query-label">SQL statement — executed exactly as entered<textarea id="sqlInsightsQuestion" rows="6" maxlength="2048" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="SELECT COUNT(*) AS TotalRows FROM dbo.YourTable" required></textarea></label>
 <div class="subtle sql-query-help">Single read-only SELECT or WITH query, 25-second timeout. Results are limited to 100 rows and 20 columns. The SQL text and results are recorded in the private APP100 operations repository. To query a remote database, APP100 must have authorized access to it.</div>
 <div class="sql-insights-controls"><button id="sqlInsightsRun" type="submit" class="button primary">Run SQL</button><button id="sqlInsightsClear" type="button" class="button">Clear results</button></div>
@@ -627,20 +627,24 @@ setInterval(()=>refresh(true),120000);setInterval(updateFreshness,30000);
 #tab-render #renderChat:not(:has(#renderEmpty)) ~ .render-sql-quick{display:flex}
 #tab-render.sql-mode .render-sql-quick{display:none}
 #tab-render .sql-insights-panel[hidden]{display:none}
-#tab-render .sql-insights-panel{display:grid;gap:9px;padding:10px 12px;overflow:auto;flex:1;min-height:0}
+#tab-render .sql-insights-panel{display:flex;flex-direction:column;align-items:stretch;gap:9px;padding:10px 12px;overflow:auto;flex:1;min-height:0}
 #tab-render .sql-insights-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#tab-render .sql-insights-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
+#tab-render .sql-insights-form{display:grid;flex:0 0 auto;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
 #tab-render .sql-insights-form label{display:grid;gap:4px;font-size:11px;font-weight:600;color:#52607a}
 #tab-render .sql-insights-form label[hidden]{display:none}
 #tab-render .sql-insights-form input,#tab-render .sql-insights-form select,#tab-render .sql-insights-form textarea{width:100%;min-width:0;border:1px solid #d8dfeb;border-radius:7px;padding:8px;font-size:12px;background:#fff;color:#24304f}
 #tab-render .sql-object-finder{grid-column:1/-1;display:grid;gap:5px;min-width:0}
 #tab-render .sql-object-state{font-size:10px;color:#66738d}
-#tab-render .sql-object-matches{display:grid;gap:3px;max-height:170px;overflow-y:auto;overscroll-behavior:contain}
+#tab-render .sql-object-count{font-size:11px;font-weight:700;color:#171777}
+#tab-render .sql-object-matches{display:flex;flex-direction:column;flex:0 0 auto;gap:5px;max-height:clamp(120px,26vh,250px);min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:3px;border:1px solid #dce3ef;border-radius:8px;background:#fff}
+#tab-render .sql-object-matches[hidden]{display:none!important}
+#tab-render .sql-object-empty{font-size:11px;color:#69758d;padding:8px;margin:0}
 #tab-render .sql-object-matches:empty{display:none}
-#tab-render .sql-object-match{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;border:1px solid #e0e6f0;background:#f9fbff;border-radius:7px;padding:7px 10px;font-size:11px;color:#1b2750;min-width:0}
+#tab-render .sql-object-match{display:flex;flex:0 0 auto;align-items:center;gap:8px;text-align:left;border:1px solid #dce3ef;background:#f9fbff;border-radius:7px;padding:9px 10px;font-size:12px;color:#1b2750;min-width:0;width:100%;min-height:40px;white-space:normal}
 #tab-render .sql-object-match:hover,#tab-render .sql-object-match:focus-visible{border-color:#4F63F7;background:#eef1ff}
-#tab-render .sql-object-match span:first-child{overflow-wrap:anywhere}
-#tab-render .sql-object-match span:last-child{white-space:nowrap;color:#68748a;font-size:10px}
+#tab-render .sql-object-match .sql-object-name{overflow-wrap:anywhere;flex:1;min-width:0;color:#171777;font-weight:700}
+#tab-render .sql-object-match .sql-object-type{font-size:10px;color:#69758d;flex:0 0 auto}
+#tab-render .sql-object-match .sql-object-action{font-size:10px;color:#0808EE;font-weight:700;white-space:nowrap;flex:0 0 auto}
 #tab-render .sql-insights-form label[for="sqlInsightsQuestion"]{grid-column:1/-1}
 #tab-render .sql-insights-form label.sql-query-label{grid-column:1/-1}
 #tab-render .sql-insights-form textarea{min-height:126px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;line-height:1.5;resize:vertical}
@@ -659,4 +663,4 @@ setInterval(()=>refresh(true),120000);setInterval(updateFreshness,30000);
 #tab-render.sql-mode .sql-insights-panel{min-height:250px}
 @media(max-width:700px){#tab-render .sql-insights-form{grid-template-columns:1fr}#tab-render .sql-insights-form label[for="sqlInsightsQuestion"],#tab-render .sql-insights-period,#tab-render .sql-insights-controls{grid-column:1}}
 </style>
-<script src="./sql-insights.js?v=20261209-northstar-app100"></script></body></html>
+<script src="./sql-insights.js?v=20261209-visiblecatalog-1"></script></body></html>
