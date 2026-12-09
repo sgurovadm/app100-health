@@ -54,6 +54,9 @@ body{min-width:320px}
 .pager button:disabled{opacity:.35;cursor:default}
 .footer{flex:0 0 auto;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tab-workdesk .info{overflow:hidden}
+#tab-workdesk>.layout{grid-template-rows:auto minmax(0,1fr)}
+#tab-workdesk>.layout>.panel:first-child{gap:5px}
+#tab-workdesk>.layout>.panel:first-child .info{padding:9px 12px;font-size:11px}
 #tab-workdesk .work-sort-button{display:inline-flex;align-items:center;gap:3px;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;padding:7px 3px;min-height:32px;cursor:pointer;white-space:nowrap}
 #tab-workdesk .work-sort-button:hover{color:#0808EE}
 #tab-workdesk .work-sort-button:focus-visible{outline:2px solid #4F63F7;outline-offset:1px;border-radius:4px}
@@ -668,4 +671,4 @@ setInterval(()=>refresh(true),120000);setInterval(updateFreshness,30000);
 #tab-render.sql-mode .sql-insights-panel{min-height:250px}
 @media(max-width:700px){#tab-render .sql-insights-form{grid-template-columns:1fr}#tab-render .sql-insights-form label[for="sqlInsightsQuestion"],#tab-render .sql-insights-period,#tab-render .sql-insights-controls{grid-column:1}}
 </style>
-<script src="./sql-insights.js?v=20261209-wide-preview1"></script><script src="./private-workdesk.js?v=20261209-sortable-queue1"></script></body></html>
+<script src="./sql-insights.js?v=20261209-wide-preview1"></script><script src="./private-workdesk.js?v=20261209-distinct-queues1"></script></body></html>
