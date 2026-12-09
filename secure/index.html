@@ -358,7 +358,7 @@ body.render-modal-open{overflow:hidden}
 <div class="sql-insights-head"><strong>SQL Insights</strong><button type="button" id="sqlBackToRenderer" class="button" aria-label="Return to application renderer">← Back to Renderer</button></div>
 <div class="subtle">Select a SQL connector, search its accessible tables and views, and insert an object into the query editor. The editor supports SELECT and joins.</div>
 <form id="sqlInsightsForm" class="sql-insights-form">
-<label for="sqlInsightsTarget">SQL connector<select id="sqlInsightsTarget"><option value="northstar" selected>Northstar_live · cis111</option><option value="corporate">Corporate dashboards · APP100</option><option value="its">ITS dashboard · APP100</option></select></label>
+<label for="sqlInsightsTarget">SQL connector<select id="sqlInsightsTarget"><option value="northstar" selected>Northstar_live · APP100</option><option value="corporate">Corporate dashboards · APP100</option><option value="its">ITS dashboard · APP100</option></select></label>
 <div class="sql-object-finder"><label for="sqlObjectSearch">Find queryable table or view<input id="sqlObjectSearch" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Type any part of a schema or object name" aria-controls="sqlObjectMatches" aria-autocomplete="list"></label><div class="sql-object-state" id="sqlObjectState" role="status" aria-live="polite">Catalog loads automatically when SQL Insights opens.</div><div id="sqlObjectMatches" class="sql-object-matches" role="listbox" aria-label="Matching queryable SQL objects"></div></div>
 <label for="sqlInsightsQuestion" class="sql-query-label">SQL statement — executed exactly as entered<textarea id="sqlInsightsQuestion" rows="6" maxlength="2048" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="SELECT COUNT(*) AS TotalRows FROM dbo.YourTable" required></textarea></label>
 <div class="subtle sql-query-help">Single read-only SELECT or WITH query, 25-second timeout. Results are limited to 100 rows and 20 columns. The SQL text and results are recorded in the private APP100 operations repository. To query a remote database, APP100 must have authorized access to it.</div>
@@ -659,4 +659,4 @@ setInterval(()=>refresh(true),120000);setInterval(updateFreshness,30000);
 #tab-render.sql-mode .sql-insights-panel{min-height:250px}
 @media(max-width:700px){#tab-render .sql-insights-form{grid-template-columns:1fr}#tab-render .sql-insights-form label[for="sqlInsightsQuestion"],#tab-render .sql-insights-period,#tab-render .sql-insights-controls{grid-column:1}}
 </style>
-<script src="./sql-insights.js?v=20261209-catalog-northstar2"></script></body></html>
+<script src="./sql-insights.js?v=20261209-northstar-app100"></script></body></html>
