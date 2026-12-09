@@ -601,8 +601,9 @@ async function refresh(silent){
  }finally{refreshPending=false}
 }
 
-/* Mobile PWA pull-to-refresh: only downward gestures starting at the top toolbar.
-   Never intercept chart/table scrolling or gestures while the token gate is locked. */
+/* Mobile PWA pull-to-refresh loads fresh application HTML, not just health JSON.
+   The data refresh button still refreshes only the health snapshot.
+   A full app reload may require re-entering a token when it was not remembered. */
 (function installPullToRefresh(){
  const indicator=$('pullIndicator');
  let initialY=null, initialX=null, tracking=false, armed=false, busy=false;
@@ -616,7 +617,8 @@ async function refresh(silent){
   if(window.scrollY>0||document.scrollingElement?.scrollTop>0)return;
   if(!e.target.closest('.shell'))return;
   if(e.target.closest('input,select,textarea,.tablewrap,.chartbox,.panel button,.render-form'))return;
-  if(e.touches[0].clientY>Math.min(150,window.innerHeight*.22))return;
+  // The top header and its status indicators are a valid pull start area.
+  if(e.touches[0].clientY>Math.min(210,window.innerHeight*.35))return;
   initialY=e.touches[0].clientY;initialX=e.touches[0].clientX;
   tracking=true;armed=false;
  },{passive:true});
@@ -637,8 +639,11 @@ async function refresh(silent){
   busy=true;
   indicator.textContent='↻ Refreshing…';
   indicator.classList.add('visible');indicator.setAttribute('aria-hidden','false');
-  try{await refresh(false)}
-  finally{busy=false;reset()}
+  // Force an HTML request with a unique query so a cached PWA shell cannot
+  // silently keep obsolete markup. Do not persist auth credentials here.
+  const url=new URL(window.location.href);
+  url.searchParams.set('ui-refresh',String(Date.now()));
+  window.location.replace(url.href);
  },{passive:true});
  document.addEventListener('touchcancel',reset,{passive:true});
 })();
