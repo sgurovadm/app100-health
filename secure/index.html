@@ -487,7 +487,12 @@ async function refreshHeartbeat(){
   const url='https://api.github.com/repos/sgurovadm/app100_operations/issues/131';
   // Rendering already has a user-authorized Issues: Read/write token.
   // Use it for the read-only heartbeat; keep the dashboard Contents token for snapshots.
-  const issueToken=(typeof renderAccessToken!=='undefined'&&renderAccessToken)?renderAccessToken:authToken;
+  // Restore the previously remembered Render token directly at the point of use.
+  // The Render script is loaded after this script, so its in-memory token can
+  // be unavailable during startup or after reopening an installed iOS PWA.
+  let savedIssueToken='';
+  try{savedIssueToken=localStorage.getItem('app100-private-render:github-issue-token:v1')||''}catch(_){}
+  const issueToken=savedIssueToken||(typeof renderAccessToken==='string'?renderAccessToken:'')||authToken;
   const resp=await fetch(url,{cache:'no-store',mode:'cors',headers:{
    'Accept':'application/vnd.github+json','Authorization':'Bearer '+issueToken,
    'X-GitHub-Api-Version':'2022-11-28'},signal:AbortSignal.timeout(7000)});
