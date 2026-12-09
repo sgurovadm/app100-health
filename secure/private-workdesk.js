@@ -92,7 +92,7 @@
   table.classList.remove('hide');
   byId('pending').textContent=Number(cached.pending_count).toLocaleString();
   byId('pendingFoot').textContent='Open My Work assignments · APP100';
-  status('Private · '+cached.pending_count+' pending'+(cached.limited?' · first 100 shown':''));
+  status('Private · '+cached.pending_count+' open assignments'+(cached.limited?' · first 100 shown':''));
   // Current attention first: blocked, in progress, then open; high priority
   // before normal/low within each group, most recently updated first.
   const sorted=sortItems(cached.items);
