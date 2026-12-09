@@ -25,6 +25,7 @@ function parseRender(q){
 const renderImageUrls=new Set();
 let renderGeneration=0;
 function resetRenderConversation(){
+ window.closeSqlInsights?.();
  renderGeneration++;
  const chat=document.getElementById('renderChat');
  for(const url of renderImageUrls)URL.revokeObjectURL(url);
@@ -38,6 +39,7 @@ function resetRenderConversation(){
  for(const [label,prompt] of [['Corporate v180','Show corporate dashboard version 180'],['AI Work Desk','Show AI Work Desk'],['Grid dashboard','Show grid dashboard']]){
   const b=document.createElement('button');b.type='button';b.className='render-suggestion';b.textContent=label;b.dataset.prompt=prompt;options.append(b);
  }
+ const sql=document.createElement('button');sql.type='button';sql.className='render-suggestion';sql.textContent='SQL Insights';sql.dataset.sqlMode='1';sql.id='sqlInsightsPill';sql.setAttribute('aria-controls','sqlInsightsPanel');sql.setAttribute('aria-expanded','false');options.append(sql);
  const hint=document.createElement('span');hint.textContent='Live image previews appear in this conversation.';
  empty.append(title,options,hint);chat.append(empty);
  document.getElementById('renderQuestion').value='';
@@ -232,6 +234,7 @@ document.getElementById('renderNewChat').addEventListener('click',resetRenderCon
 document.getElementById('renderChat').addEventListener('click',e=>{
  const suggestion=e.target.closest('.render-suggestion');
  if(!suggestion)return;
+ if(suggestion.dataset.sqlMode==='1'){window.openSqlInsights?.();return;}
  document.getElementById('renderQuestion').value=suggestion.dataset.prompt||'';
  document.getElementById('renderQuestion').focus();
 });
