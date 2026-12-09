@@ -198,7 +198,7 @@
       throw Error('SQL execution receipt did not match the submitted statement.');
      if(data.status!=='succeeded'){
       const code=data.result?.sql_error_number;
-      throw Error(code===916?'SQL Server denied this account access to the referenced database (error 916). The SQL was submitted exactly as entered, but APP100 requires authorized database access.':'APP100 SQL execution failed'+(Number.isInteger(code)?' (SQL error/stage '+code+')':'')+'. The SQL did not return results.');
+      throw Error(code===18452?'Northstar_live login denied (SQL 18452). APP100 operations needs a trusted domain identity authorized to connect to cis111.':code===916?'SQL Server denied database access (error 916). The SQL was submitted exactly as entered, but this identity is not authorized for that database.':'APP100 SQL execution failed'+(Number.isInteger(code)?' (SQL error/stage '+code+')':'')+'. The SQL did not return results.');
      }
      renderResult(data);
      status('SQL executed successfully · request #'+issue.number);
