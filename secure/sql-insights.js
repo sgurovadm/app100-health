@@ -9,6 +9,7 @@
  const catalogs=new Map();
  let catalogEpoch=0;
  function catalogState(message){el('sqlObjectState').textContent=message}
+ function catalogLoadedMessage(rows,target){return rows+' table/view'+(rows===1?'':'s')+' accessible to APP100 SQL worker · '+target+(rows<=1?' · other objects may be hidden by SQL permissions':'')}
  function activeCatalog(){return catalogs.get(el('sqlInsightsTarget').value)}
  function quoteIdentifier(name){return '['+name.replace(/\]/g,']]')+']'}
  function renderMatches(){
@@ -96,7 +97,7 @@
   const target=el('sqlInsightsTarget').value;
   const generation=++catalogEpoch;
   const previous=catalogs.get(target);
-  if(previous?.done&&!force){renderMatches();catalogState(previous.rows.length+' queryable objects loaded · '+target);return}
+  if(previous?.done&&!force){renderMatches();catalogState(catalogLoadedMessage(previous.rows.length,target));return}
   const data={rows:[],done:false};
   catalogs.set(target,data);renderMatches();
   catalogState('Loading queryable objects from '+target+'…');
@@ -108,14 +109,14 @@
     data.rows.push(...page.objects);
     pages++;
     renderMatches();
-    catalogState('Loaded '+data.rows.length+' of '+page.total+' queryable objects · '+target);
+    catalogState('Loaded '+data.rows.length+' of '+page.total+' permission-filtered objects · '+target);
     if(page.next_offset===null||page.next_offset===undefined){data.done=true;break}
     if(!Number.isInteger(page.next_offset)||page.next_offset<=offset||page.next_offset>20000)
      throw Error('Invalid catalog pagination.');
     offset=page.next_offset;
    }
    if(generation!==catalogEpoch)return;
-   catalogState(data.done?data.rows.length+' queryable tables/views available · '+target:
+   catalogState(data.done?catalogLoadedMessage(data.rows.length,target):
     'Loaded first '+data.rows.length+' objects · catalog exceeds background page limit.');
   }catch(error){
    if(generation!==catalogEpoch)return;
