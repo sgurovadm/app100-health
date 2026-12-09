@@ -223,14 +223,14 @@ body.locked .shell{display:none}#authGate input:focus-visible{outline:3px solid 
 /* Compact mobile-first header: timestamp replaces redundant green status chip. */
 .mast{gap:8px}.brand-copy{min-width:0}.collected-at{display:block;color:var(--muted);font-size:10px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mast .toolbar{flex:1;min-width:0;justify-content:flex-end;flex-wrap:nowrap;gap:5px}
-.health-probes{display:inline-flex;gap:5px;align-items:center;flex:0 0 auto;margin-top:4px}
+.health-probes{display:inline-flex;gap:5px;align-items:center;flex:0 0 auto;margin-left:auto}
 .health-probe{border:1px solid #d8dfeb;border-radius:99px;background:#fff;display:inline-flex;align-items:center;gap:5px;padding:5px 8px;color:#59677f;font-size:10px;font-weight:750;max-width:110px;cursor:help}
 .health-probe .probe-dot{height:9px;width:9px;border-radius:50%;background:#98a3b7;display:inline-block;flex:none}
 .health-probe[data-state="healthy"] .probe-dot{background:#09c698}
 .health-probe[data-state="slow"] .probe-dot{background:#e5a43b}
 .health-probe[data-state="error"] .probe-dot{background:#dc4b58}
 .health-probe:focus-visible{outline:2px solid #4F63F7;outline-offset:1px}
-@media(max-width:850px){.health-probes{gap:3px;margin-top:2px}.health-probe{font-size:9px;padding:4px 6px;gap:4px;max-width:72px}.health-probe .probe-dot{width:8px;height:8px}}.mast .tabnav{display:flex;flex:1;min-width:0;gap:4px}
+@media(max-width:850px){.brand{width:100%}.health-probes{gap:3px;margin-left:auto;align-self:center}.health-probe{font-size:9px;padding:4px 6px;gap:4px;max-width:72px}.health-probe .probe-dot{width:8px;height:8px}}.mast .tabnav{display:flex;flex:1;min-width:0;gap:4px}
 .mast .tab{padding:6px 5px;white-space:nowrap}.mast .icon-action{flex:0 0 30px;min-height:30px;padding:3px 6px;font-size:20px;line-height:1;border-radius:7px}
 .notice.ok{display:none}
 #pullIndicator{position:fixed;z-index:80;top:0;left:50%;transform:translate(-50%,-110%);border:1px solid #aabaf0;background:#fff;color:#171777;border-radius:0 0 12px 12px;min-width:125px;text-align:center;padding:8px 12px;box-shadow:0 3px 12px #17177722;font-weight:700;font-size:11px;pointer-events:none;opacity:0;transition:transform .15s ease,opacity .15s ease}
@@ -326,7 +326,7 @@ body.render-modal-open{overflow:hidden}
 </div>
 <div class="shell">
 <div id="pullIndicator" role="status" aria-live="polite" aria-hidden="true">↓ Pull to refresh</div>
-<header class="mast"><div class="brand"><div class="brandmark">◈</div><div class="brand-copy"><div class="eyebrow">Infrastructure intelligence</div><h1>APP100 · Private Operations Command Center</h1><span id="collectionTime" class="collected-at" aria-label="Latest published collection time">Awaiting published snapshot</span><div class="health-probes" aria-label="30-second infrastructure availability"><span id="liveIis" class="health-probe" data-state="unknown" role="status" tabindex="0" aria-label="IIS: 30-second check unavailable" title="IIS: awaiting fresh 30-second reading"><span class="probe-dot" aria-hidden="true"></span>IIS</span><span id="liveSql" class="health-probe" data-state="unknown" role="status" tabindex="0" aria-label="SQL Server: 30-second check unavailable" title="SQL Server: awaiting fresh 30-second reading"><span class="probe-dot" aria-hidden="true"></span>SQL</span></div></div></div><div class="toolbar"><nav class="tabnav" role="tablist" aria-label="Operations areas">
+<header class="mast"><div class="brand"><div class="brandmark">◈</div><div class="brand-copy"><div class="eyebrow">Infrastructure intelligence</div><h1>APP100 · Private Operations Command Center</h1><span id="collectionTime" class="collected-at" aria-label="Latest published collection time">Awaiting published snapshot</span></div><div class="health-probes" aria-label="30-second infrastructure availability"><span id="liveIis" class="health-probe" data-state="unknown" role="status" tabindex="0" aria-label="IIS: 30-second check unavailable" title="IIS: awaiting fresh 30-second reading"><span class="probe-dot" aria-hidden="true"></span>IIS</span><span id="liveSql" class="health-probe" data-state="unknown" role="status" tabindex="0" aria-label="SQL Server: 30-second check unavailable" title="SQL Server: awaiting fresh 30-second reading"><span class="probe-dot" aria-hidden="true"></span>SQL</span></div></div><div class="toolbar"><nav class="tabnav" role="tablist" aria-label="Operations areas">
 <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="overview">Dashboard</button>
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="jobs">SQL Jobs</button>
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="iis">IIS</button>
