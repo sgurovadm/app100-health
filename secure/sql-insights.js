@@ -5,6 +5,104 @@
  if(!panel)return;
  let busy=false,epoch=0;
  const enc=new TextEncoder();
+
+ const catalogs=new Map();
+ let catalogEpoch=0;
+ function catalogState(message){el('sqlObjectState').textContent=message}
+ function activeCatalog(){return catalogs.get(el('sqlInsightsTarget').value)}
+ function quoteIdentifier(name){return '['+name.replace(/\]/g,']]')+']'}
+ function renderMatches(){
+  const box=el('sqlObjectMatches');box.replaceChildren();
+  const current=activeCatalog(),term=el('sqlObjectSearch').value.trim().toLocaleLowerCase();
+  if(!current||current.rows.length===0)return;
+  const matches=current.rows.filter(row=>(row[0]+'.'+row[1]).toLocaleLowerCase().includes(term)).slice(0,40);
+  for(const row of matches){
+   const button=document.createElement('button');button.type='button';button.className='sql-object-match';button.setAttribute('role','option');
+   const name=document.createElement('span');name.textContent=row[0]+'.'+row[1];
+   const type=document.createElement('span');type.textContent=row[2];
+   button.append(name,type);
+   button.addEventListener('click',()=>{
+    const editor=el('sqlInsightsQuestion'),qualified=quoteIdentifier(row[0])+'.'+quoteIdentifier(row[1]);
+    const existing=editor.value;
+    if(!existing.trim())editor.value='SELECT TOP (100) * FROM '+qualified;
+    else {
+     const start=editor.selectionStart,end=editor.selectionEnd;
+     editor.value=existing.slice(0,start)+qualified+existing.slice(end);
+     editor.setSelectionRange(start+qualified.length,start+qualified.length);
+    }
+    editor.focus();
+   });
+   box.append(button);
+  }
+  if(current.rows.length&&matches.length===0){
+   const hint=document.createElement('span');hint.className='sql-object-state';
+   hint.textContent='No loaded object names match that substring.';box.append(hint);
+  }
+ }
+ async function requestCatalogPage(target,offset,generation){
+  const token=el('renderAccessToken').value.trim();
+  if(token)renderAccessToken=token;
+  if(!renderAccessToken)throw Error('Private operations access token required. Use Change render access to provide an Issues: Read/write token.');
+  const request={schema:1,id:crypto.randomUUID(),action:'sql.catalog',expires_utc:new Date(Date.now()+240000).toISOString(),target,offset};
+  const issue=await api('/issues','POST',{title:'APP100 SQL Catalog: '+target,body:JSON.stringify(request)});
+  if(!Number.isSafeInteger(issue.number)||issue.number<1)throw Error('Catalog request ID missing.');
+  saveRenderToken();
+  for(let i=0;i<72;i++){
+   if(generation!==catalogEpoch)return null;
+   const comments=await api('/issues/'+issue.number+'/comments?per_page=100','GET');
+   const receipts=comments.filter(c=>c.user?.login==='github-actions[bot]').map(c=>c.body||'');
+   if(receipts.some(x=>x.startsWith('APP100_CATALOG_FAILED')))throw Error('APP100 could not initialize the catalog operation.');
+   const receipt=receipts.find(x=>x.startsWith('APP100_CATALOG '));
+   if(receipt){
+    const n=receipt.indexOf('\n');if(n<0)throw Error('Malformed catalog receipt.');
+    const data=JSON.parse(receipt.slice(n+1));
+    if(data.request!==request.id||data.action!=='sql.catalog'||data.target!==target||data.offset!==offset)
+     throw Error('Catalog receipt identity mismatch.');
+    if(data.status!=='succeeded'){
+     const code=data.sql_error;
+     if(code===18452)throw Error('Northstar login denied (SQL 18452): APP100 operations must use an authorized domain identity.');
+     throw Error('Catalog access denied'+(Number.isInteger(code)?' (SQL '+code+')':'')+'.');
+    }
+    if(!Array.isArray(data.objects)||data.objects.length>100||
+       data.objects.some(row=>!Array.isArray(row)||row.length!==3||row.some(v=>typeof v!=='string')))
+     throw Error('Invalid catalog object receipt.');
+    return data;
+   }
+   await new Promise(resolve=>setTimeout(resolve,i<10?2500:4500));
+  }
+  throw Error('No catalog reply from APP100.');
+ }
+ async function loadCatalog(force=false){
+  const target=el('sqlInsightsTarget').value;
+  const generation=++catalogEpoch;
+  const previous=catalogs.get(target);
+  if(previous?.done&&!force){renderMatches();catalogState(previous.rows.length+' queryable objects loaded · '+target);return}
+  const data={rows:[],done:false};
+  catalogs.set(target,data);renderMatches();
+  catalogState('Loading queryable objects from '+target+'…');
+  try{
+   let offset=0,pages=0;
+   while(generation===catalogEpoch&&pages<50){
+    const page=await requestCatalogPage(target,offset,generation);
+    if(!page)return;
+    data.rows.push(...page.objects);
+    pages++;
+    renderMatches();
+    catalogState('Loaded '+data.rows.length+' of '+page.total+' queryable objects · '+target);
+    if(page.next_offset===null||page.next_offset===undefined){data.done=true;break}
+    if(!Number.isInteger(page.next_offset)||page.next_offset<=offset||page.next_offset>20000)
+     throw Error('Invalid catalog pagination.');
+    offset=page.next_offset;
+   }
+   if(generation!==catalogEpoch)return;
+   catalogState(data.done?data.rows.length+' queryable tables/views available · '+target:
+    'Loaded first '+data.rows.length+' objects · catalog exceeds background page limit.');
+  }catch(error){
+   if(generation!==catalogEpoch)return;
+   catalogState('Catalog unavailable: '+error.message);
+  }
+ }
+
  function status(message,error=false){
   const target=el('sqlInsightsStatus');
   target.textContent=message;
@@ -15,7 +113,7 @@
   tab.classList.toggle('sql-mode',sql);
   panel.hidden=!sql;
   el('sqlInsightsPill')?.setAttribute('aria-expanded',String(sql));
-  if(sql){status('Enter a read-only SQL SELECT statement to execute against the chosen database.');el('sqlInsightsQuestion').focus()}
+  if(sql){status('Enter a read-only SQL SELECT statement to execute against the chosen database.');loadCatalog();el('sqlObjectSearch').focus()}
  }
  window.openSqlInsights=()=>showMode(true);
  window.closeSqlInsights=()=>showMode(false);
@@ -60,7 +158,7 @@
   let sql;
   try{sql=validate(el('sqlInsightsQuestion').value)}catch(error){status(error.message,true);return}
   const target=el('sqlInsightsTarget').value;
-  if(!['corporate','its'].includes(target)){status('Choose an enrolled database.',true);return}
+  if(!['northstar','corporate','its'].includes(target)){status('Choose an enrolled database.',true);return}
   const supplied=el('renderAccessToken').value.trim();
   if(supplied)renderAccessToken=supplied;
   if(!renderAccessToken){
@@ -118,6 +216,8 @@
   }
   }finally{busy=false;el('sqlInsightsRun').disabled=false}
  }
+ el('sqlInsightsTarget').addEventListener('change',()=>{el('sqlObjectSearch').value='';loadCatalog();});
+ el('sqlObjectSearch').addEventListener('input',renderMatches);
  el('sqlInsightsForm').addEventListener('submit',submit);
  el('sqlInsightsClear').addEventListener('click',()=>{
   el('sqlInsightsOutput').replaceChildren();status('Results cleared.');
