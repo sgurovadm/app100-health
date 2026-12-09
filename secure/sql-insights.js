@@ -116,7 +116,7 @@
    };
    if(generation!==epoch)return;
    status('Submitting approved read-only SQL request to APP100…');
-   const issue=await api('/issues','POST',{title:'APP100 managed: SQL Insights '+entry.id,body:JSON.stringify(request)});
+   const issue=await api('/issues','POST',{title:'APP100 SQL Insights: '+entry.id,body:JSON.stringify(request)});
    if(!Number.isSafeInteger(issue.number)||issue.number<=0)throw Error('APP100 request ID missing.');
    saveRenderToken();
    const pending=document.createElement('p');
@@ -126,6 +126,7 @@
     if(generation!==epoch)return;
     const comments=await api('/issues/'+issue.number+'/comments?per_page=100','GET');
     const messages=comments.filter(c=>c.user?.login==='github-actions[bot]').map(c=>c.body||'');
+    if(messages.some(x=>x.startsWith('APP100_SQL_INSIGHTS_FAILED')))throw Error('APP100 rejected or failed the approved SQL request before it could return database results.');
     const receipt=messages.find(x=>x.startsWith('APP100 SQL '));
     if(receipt){
      const pos=receipt.indexOf('\n'),data=JSON.parse(receipt.slice(pos+1));
