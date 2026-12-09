@@ -222,7 +222,15 @@ body.locked .shell{display:none}#authGate input:focus-visible{outline:3px solid 
 
 /* Compact mobile-first header: timestamp replaces redundant green status chip. */
 .mast{gap:8px}.brand-copy{min-width:0}.collected-at{display:block;color:var(--muted);font-size:10px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mast .toolbar{flex:1;min-width:0;justify-content:flex-end;flex-wrap:nowrap;gap:5px}.mast .tabnav{display:flex;flex:1;min-width:0;gap:4px}
+.mast .toolbar{flex:1;min-width:0;justify-content:flex-end;flex-wrap:nowrap;gap:5px}
+.health-probes{display:flex;gap:5px;align-items:center;flex:0 0 auto}
+.health-probe{border:1px solid #d8dfeb;border-radius:99px;background:#fff;display:inline-flex;align-items:center;gap:5px;padding:5px 8px;color:#59677f;font-size:10px;font-weight:750;max-width:110px;cursor:help}
+.health-probe .probe-dot{height:9px;width:9px;border-radius:50%;background:#98a3b7;display:inline-block;flex:none}
+.health-probe[data-state="healthy"] .probe-dot{background:#09c698}
+.health-probe[data-state="slow"] .probe-dot{background:#e5a43b}
+.health-probe[data-state="error"] .probe-dot{background:#dc4b58}
+.health-probe:focus-visible{outline:2px solid #4F63F7;outline-offset:1px}
+@media(max-width:850px){.health-probes{gap:3px}.health-probe{font-size:9px;padding:4px 6px;gap:4px;max-width:72px}.health-probe .probe-dot{width:8px;height:8px}}.mast .tabnav{display:flex;flex:1;min-width:0;gap:4px}
 .mast .tab{padding:6px 5px;white-space:nowrap}.mast .icon-action{flex:0 0 30px;min-height:30px;padding:3px 6px;font-size:20px;line-height:1;border-radius:7px}
 .notice.ok{display:none}
 #pullIndicator{position:fixed;z-index:80;top:0;left:50%;transform:translate(-50%,-110%);border:1px solid #aabaf0;background:#fff;color:#171777;border-radius:0 0 12px 12px;min-width:125px;text-align:center;padding:8px 12px;box-shadow:0 3px 12px #17177722;font-weight:700;font-size:11px;pointer-events:none;opacity:0;transition:transform .15s ease,opacity .15s ease}
@@ -318,7 +326,7 @@ body.render-modal-open{overflow:hidden}
 </div>
 <div class="shell">
 <div id="pullIndicator" role="status" aria-live="polite" aria-hidden="true">↓ Pull to refresh</div>
-<header class="mast"><div class="brand"><div class="brandmark">◈</div><div class="brand-copy"><div class="eyebrow">Infrastructure intelligence</div><h1>APP100 · Private Operations Command Center</h1><span id="collectionTime" class="collected-at" aria-label="Latest published collection time">Awaiting published snapshot</span></div></div><div class="toolbar"><nav class="tabnav" role="tablist" aria-label="Operations areas">
+<header class="mast"><div class="brand"><div class="brandmark">◈</div><div class="brand-copy"><div class="eyebrow">Infrastructure intelligence</div><h1>APP100 · Private Operations Command Center</h1><span id="collectionTime" class="collected-at" aria-label="Latest published collection time">Awaiting published snapshot</span></div></div><div class="toolbar"><div class="health-probes" aria-label="30-second infrastructure availability"><span id="liveIis" class="health-probe" data-state="unknown" role="status" tabindex="0" aria-label="IIS: 30-second check unavailable" title="IIS: awaiting fresh 30-second reading"><span class="probe-dot" aria-hidden="true"></span>IIS</span><span id="liveSql" class="health-probe" data-state="unknown" role="status" tabindex="0" aria-label="SQL Server: 30-second check unavailable" title="SQL Server: awaiting fresh 30-second reading"><span class="probe-dot" aria-hidden="true"></span>SQL</span></div><nav class="tabnav" role="tablist" aria-label="Operations areas">
 <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="overview">Dashboard</button>
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="jobs">SQL Jobs</button>
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="iis">IIS</button>
@@ -398,10 +406,47 @@ function forgetToken(){
  $('authToken').value='';$('rememberBrowser').checked=false;
 }
 function lockDashboard(message){
- forgetToken();current=null;document.body.classList.add('locked');
+ forgetToken();current=null;liveHeartbeat=null;displayHeartbeat();document.body.classList.add('locked');
  $('authGate').style.display='grid';$('authError').textContent=message||'';
 }
 
+// Fast status is deliberately independent from the slower published health snapshot.
+// A missing private heartbeat feed is UNKNOWN, never inferred healthy from SQL job history.
+let liveHeartbeat=null,heartbeatRequestPending=false;
+const HB_MAX_AGE_MS=75000, HB_STATES=new Set(['healthy','slow','error']);
+function validHeartbeatProbe(p){return p&&HB_STATES.has(p.state)&&typeof p.reason==='string'&&p.reason.length<=160
+ &&Number.isInteger(p.elapsed_ms)&&p.elapsed_ms>=0&&p.elapsed_ms<=15000}
+function displayHeartbeat(){
+ const time=liveHeartbeat?Date.parse(liveHeartbeat.checked_utc):NaN;
+ const age=Date.now()-time;
+ const verified=Number.isFinite(time)&&age>=-5000&&age<=HB_MAX_AGE_MS;
+ for(const [id,key,name] of [['liveIis','iis','IIS'],['liveSql','sql','SQL Server']]){
+  const element=$(id),p=verified?liveHeartbeat[key]:null;
+  const state=validHeartbeatProbe(p)?p.state:'unknown';
+  const reason=state==='unknown'?'No fresh authenticated 30-second heartbeat is available':p.reason;
+  const detail=state==='unknown'?'':(' · '+p.elapsed_ms+' ms · checked '+new Date(time).toLocaleTimeString());
+  element.dataset.state=state;
+  const caption=name+': '+reason+detail;
+  element.title=caption;element.setAttribute('aria-label',caption);
+ }
+}
+async function refreshHeartbeat(){
+ if(heartbeatRequestPending||!authToken||document.body.classList.contains('locked')){displayHeartbeat();return}
+ heartbeatRequestPending=true;
+ try{
+  const url='https://api.github.com/repos/sgurovadm/app100_operations/contents/health/heartbeat.json?ref=main';
+  const resp=await fetch(url,{cache:'no-store',mode:'cors',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+authToken,'X-GitHub-Api-Version':'2022-11-28'},signal:AbortSignal.timeout(7000)});
+  if(!resp.ok)throw Error('Heartbeat source unavailable');
+  const file=await resp.json();
+  if(file.type!=='file'||file.encoding!=='base64'||typeof file.content!=='string')throw Error('Bad heartbeat source');
+  const decoded=Uint8Array.from(atob(file.content.replace(/\s/g,'')),c=>c.charCodeAt(0));
+  if(decoded.length>4096)throw Error('Heartbeat payload too large');
+  const data=JSON.parse(new TextDecoder().decode(decoded));
+  if(data.schema!==1||!validHeartbeatProbe(data.iis)||!validHeartbeatProbe(data.sql)||typeof data.checked_utc!=='string')throw Error('Bad heartbeat schema');
+  liveHeartbeat=data;
+ }catch(_){liveHeartbeat=null}
+ finally{heartbeatRequestPending=false;displayHeartbeat()}
+}
 let selectedTab='overview',sitePage=0,jobPage=0;
 const pageSize=()=>Math.max(2,Math.min(12,Math.floor((window.innerHeight-290)/34)));
 function activateTab(tab){
@@ -538,6 +583,7 @@ async function refresh(silent){
    try{localStorage.removeItem(TOKEN_STORAGE_KEY)}catch(_){}
   }
   document.body.classList.remove('locked');$('authGate').style.display='none';$('authToken').value='';$('authError').textContent='';
+  refreshHeartbeat();
  }catch(e){
   if(document.body.classList.contains('locked')){$('authError').textContent='Cannot load private data: '+e.message+'. Check token scope, expiry and repository access.';return}
   if(/HTTP 401|HTTP 403|HTTP 404/.test(e.message)){lockDashboard('GitHub denied access ('+e.message+'). Enter a valid read-only token.');return}
@@ -618,6 +664,7 @@ try{
  if(remembered){authToken=remembered;rememberRequested=true;$('authError').textContent='Restoring saved access...';refresh(false)}
 }catch(_){$('authError').textContent='Persistent browser storage is unavailable. Enter a token to unlock.'}
 setInterval(()=>refresh(true),120000);setInterval(updateFreshness,30000);
+setInterval(refreshHeartbeat,30000);setInterval(displayHeartbeat,5000);displayHeartbeat();
 </script><style>
 #tab-render .render-catalog-toolbar{display:grid;grid-template-columns:minmax(145px,1fr) minmax(210px,1.35fr) minmax(180px,1.2fr) minmax(100px,.48fr) auto auto;align-items:end;gap:6px;flex:0 0 auto}
 #tab-render .render-catalog-toolbar label{display:grid;gap:3px;font-size:9px;font-weight:700;color:#52607a;min-width:0}
