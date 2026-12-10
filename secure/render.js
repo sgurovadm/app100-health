@@ -113,7 +113,7 @@ async function api(route,method,body){
 }
 async function imageResult(n,request,x,generation){
  const started=Date.now(),key=renderRequestKey(request);
- let transientErrors=0,attempt=0,lastStage='',partialSince=0;
+ let transientErrors=0,attempt=0,lastStage='';
  const terminal=message=>{activeRenderRequests.delete(key);throw Error(message)};
  const elapsed=()=>Math.floor((Date.now()-started)/1000);
  while(Date.now()-started<RENDER_POLL_WINDOW){
@@ -127,16 +127,17 @@ async function imageResult(n,request,x,generation){
     await renderDelay(Math.min(8000,2000*transientErrors));continue;
   }
   const msgs=all.filter(c=>c.user?.login==='github-actions[bot]').map(c=>c.body||'');
-  if(msgs.some(t=>t==='APP100_RENDER_GATEWAY_TIMEOUT corporate '+request.layout_id))throw Error('The corporate dashboard renderer exceeded the IIS gateway timeout. APP100 is configured to prefer a verified local IIS route; retry after server validation.');
+  const ready=msgs.map(t=>/^APP100_RENDER_READY ([a-z0-9_]+) (\d+) ([a-f0-9]{64}) (\d+)$/.exec(t)).filter(Boolean).at(-1);
+  if(!ready){
+  if(msgs.some(t=>t==='APP100_RENDER_GATEWAY_TIMEOUT corporate '+request.layout_id))terminal('The corporate dashboard renderer exceeded the IIS gateway timeout. APP100 is configured to prefer a verified local IIS route; retry after server validation.');
   if(msgs.some(t=>t==='APP100_RENDER_ROUTE_NOT_INSTALLED service_layout'))terminal('Service Layout Studio read-only render endpoint is not installed on IIS yet. The existing application is unchanged.');
-  if(msgs.some(t=>t==='APP100_RENDER_AUTH_STATUS aiworkdesk 401'))throw Error('AI Work Desk returned HTTP 401: Windows/IIS authentication did not succeed. Adding the account to Access:Admins cannot fix a Windows authentication challenge; verify the actual APP100 runner identity and IIS Negotiate credentials.');
+  if(msgs.some(t=>t==='APP100_RENDER_AUTH_STATUS aiworkdesk 401'))terminal('AI Work Desk returned HTTP 401: Windows/IIS authentication did not succeed. Adding the account to Access:Admins cannot fix a Windows authentication challenge; verify the actual APP100 runner identity and IIS Negotiate credentials.');
   if(msgs.some(t=>t==='APP100_RENDER_AUTH_STATUS aiworkdesk 403'))terminal('AI Work Desk returned HTTP 403: authentication reached an authorization gate. Check the active IIS deployment appsettings.json Access:Admins and EmployeeWorkspace:Enabled against the exact APP100 renderer identity.');
   if(msgs.some(t=>t.startsWith('APP100_RENDER_AUTH_REQUIRED aiworkdesk ')))terminal('AI Work Desk returned 401 or 403 to the APP100 renderer. The exact status was not recorded by the earlier worker. Check Windows authentication and active deployed access rules.');
-  if(msgs.some(t=>t==='APP100_RENDER_AUTH_REQUIRED service_layout'))throw Error('Service Layout Studio denied the APP100 renderer identity. Its Windows-cookie access policy must authorize a dedicated read-only rendering route; the app was not changed.');
+  if(msgs.some(t=>t==='APP100_RENDER_AUTH_REQUIRED service_layout'))terminal('Service Layout Studio denied the APP100 renderer identity. Its Windows-cookie access policy must authorize a dedicated read-only rendering route; the app was not changed.');
   if(msgs.some(t=>t.startsWith('APP100_RENDER_AUTH_REQUIRED grid ')))terminal('Grid IIS returned HTTP 403 to the APP100 renderer Windows identity. The Grid page was not captured. An IIS administrator must verify effective Windows authentication and authorize the rendering identity or provide an approved domain render account.');
-  const ready=msgs.map(t=>/^APP100_RENDER_READY ([a-z0-9_]+) (\d+) ([a-f0-9]{64}) (\d+)$/.exec(t)).filter(Boolean).at(-1);
-  // Prefer an integrity-verified completed result over earlier transient failures.
-  if(!ready&&msgs.some(t=>t.startsWith('APP100_RENDER_FAILED')))terminal('APP100 renderer failed. Request #'+n+'; inspect its diagnostic receipt before retrying.');
+    if(msgs.some(t=>t.startsWith('APP100_RENDER_FAILED')))terminal('APP100 renderer failed. Request #'+n+'; inspect its diagnostic receipt before retrying.');
+  }
   if(generation!==renderGeneration)return;
   if(ready){
    const [,app,id,hash,count]=ready,num=Number(count);
@@ -149,7 +150,6 @@ async function imageResult(n,request,x,generation){
     parts.set(index,m[3]);
    }
    if(parts.size!==num){
-    if(!partialSince)partialSince=Date.now();
     x.textContent='Request #'+n+' · transferring '+parts.size+'/'+num+' screenshot parts';
     await renderDelay(1500);continue;
    }
