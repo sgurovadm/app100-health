@@ -24,6 +24,11 @@ function parseRender(q){
 // Conversation is intentionally ephemeral; never persist screenshots or prompts.
 const renderImageUrls=new Set();
 let renderGeneration=0;
+// In-memory request IDs only; no screenshot, prompt, or token is newly persisted.
+const activeRenderRequests=new Map();
+const renderRequestKey=r=>JSON.stringify([r.app,r.layout_id,r.catalog_route||'',r.layout_id||r.catalog_route?'':r.query.toLowerCase().trim()]);
+const RENDER_POLL_WINDOW=90000;
+const renderDelay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function resetRenderConversation(){
  window.closeSqlInsights?.();
  renderGeneration++;
@@ -94,7 +99,7 @@ function clearRenderToken(){
 async function api(route,method,body){
  const token=(renderAccessToken||authToken);
  const r=await fetch('https://api.github.com/repos/sgurovadm/app100_operations'+route,{
-  method,cache:'no-store',headers:{Accept:'application/vnd.github+json','Authorization':'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/json'}:{})},
+  method,cache:'no-store',signal:AbortSignal.timeout(12000),headers:{Accept:'application/vnd.github+json','Authorization':'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/json'}:{})},
   ...(body?{body:JSON.stringify(body)}:{})});
  if(!r.ok){
   if((r.status===403||r.status===401)&&method==='POST'){
@@ -107,20 +112,32 @@ async function api(route,method,body){
  return r.json();
 }
 async function imageResult(n,request,x,generation){
- for(let attempt=0;attempt<120;attempt++){
+ const started=Date.now(),key=renderRequestKey(request);
+ let transientErrors=0,attempt=0,lastStage='';
+ const terminal=message=>{activeRenderRequests.delete(key);throw Error(message)};
+ const elapsed=()=>Math.floor((Date.now()-started)/1000);
+ while(Date.now()-started<RENDER_POLL_WINDOW){
+   attempt++;
   if(generation!==renderGeneration)return;
   if(document.body.classList.contains('locked'))throw Error('Authentication ended.');
-  const all=await api('/issues/'+n+'/comments?per_page=100','GET');
+  let all;
+  try{all=await api('/issues/'+n+'/comments?per_page=100','GET');transientErrors=0;}
+  catch(err){if(generation!==renderGeneration)return;if(/GitHub HTTP (401|403|404)/.test(err.message))throw err;
+    transientErrors++;x.textContent='Request #'+n+' · reconnecting to GitHub ('+elapsed()+'s)';
+    await renderDelay(Math.min(8000,2000*transientErrors));continue;
+  }
   const msgs=all.filter(c=>c.user?.login==='github-actions[bot]').map(c=>c.body||'');
-  if(msgs.some(t=>t==='APP100_RENDER_GATEWAY_TIMEOUT corporate '+request.layout_id))throw Error('The corporate dashboard renderer exceeded the IIS gateway timeout. APP100 is configured to prefer a verified local IIS route; retry after server validation.');
-  if(msgs.some(t=>t==='APP100_RENDER_ROUTE_NOT_INSTALLED service_layout'))throw Error('Service Layout Studio read-only render endpoint is not installed on IIS yet. The existing application is unchanged.');
-  if(msgs.some(t=>t==='APP100_RENDER_AUTH_STATUS aiworkdesk 401'))throw Error('AI Work Desk returned HTTP 401: Windows/IIS authentication did not succeed. Adding the account to Access:Admins cannot fix a Windows authentication challenge; verify the actual APP100 runner identity and IIS Negotiate credentials.');
-  if(msgs.some(t=>t==='APP100_RENDER_AUTH_STATUS aiworkdesk 403'))throw Error('AI Work Desk returned HTTP 403: authentication reached an authorization gate. Check the active IIS deployment appsettings.json Access:Admins and EmployeeWorkspace:Enabled against the exact APP100 renderer identity.');
-  if(msgs.some(t=>t.startsWith('APP100_RENDER_AUTH_REQUIRED aiworkdesk ')))throw Error('AI Work Desk returned 401 or 403 to the APP100 renderer. The exact status was not recorded by the earlier worker. Check Windows authentication and active deployed access rules.');
-  if(msgs.some(t=>t==='APP100_RENDER_AUTH_REQUIRED service_layout'))throw Error('Service Layout Studio denied the APP100 renderer identity. Its Windows-cookie access policy must authorize a dedicated read-only rendering route; the app was not changed.');
-  if(msgs.some(t=>t.startsWith('APP100_RENDER_AUTH_REQUIRED grid ')))throw Error('Grid IIS returned HTTP 403 to the APP100 renderer Windows identity. The Grid page was not captured. An IIS administrator must verify effective Windows authentication and authorize the rendering identity or provide an approved domain render account.');
-  if(msgs.some(t=>t.startsWith('APP100_RENDER_FAILED')))throw Error('APP100 renderer could not capture that application.');
-  const ready=msgs.map(t=>/^APP100_RENDER_READY ([a-z0-9_]+) (\d+) ([a-f0-9]{64}) (\d+)$/.exec(t)).find(Boolean);
+  const ready=msgs.map(t=>/^APP100_RENDER_READY ([a-z0-9_]+) (\d+) ([a-f0-9]{64}) (\d+)$/.exec(t)).filter(Boolean).at(-1);
+  if(!ready){
+  if(msgs.some(t=>t==='APP100_RENDER_GATEWAY_TIMEOUT corporate '+request.layout_id))terminal('The corporate dashboard renderer exceeded the IIS gateway timeout. APP100 is configured to prefer a verified local IIS route; retry after server validation.');
+  if(msgs.some(t=>t==='APP100_RENDER_ROUTE_NOT_INSTALLED service_layout'))terminal('Service Layout Studio read-only render endpoint is not installed on IIS yet. The existing application is unchanged.');
+  if(msgs.some(t=>t==='APP100_RENDER_AUTH_STATUS aiworkdesk 401'))terminal('AI Work Desk returned HTTP 401: Windows/IIS authentication did not succeed. Adding the account to Access:Admins cannot fix a Windows authentication challenge; verify the actual APP100 runner identity and IIS Negotiate credentials.');
+  if(msgs.some(t=>t==='APP100_RENDER_AUTH_STATUS aiworkdesk 403'))terminal('AI Work Desk returned HTTP 403: authentication reached an authorization gate. Check the active IIS deployment appsettings.json Access:Admins and EmployeeWorkspace:Enabled against the exact APP100 renderer identity.');
+  if(msgs.some(t=>t.startsWith('APP100_RENDER_AUTH_REQUIRED aiworkdesk ')))terminal('AI Work Desk returned 401 or 403 to the APP100 renderer. The exact status was not recorded by the earlier worker. Check Windows authentication and active deployed access rules.');
+  if(msgs.some(t=>t==='APP100_RENDER_AUTH_REQUIRED service_layout'))terminal('Service Layout Studio denied the APP100 renderer identity. Its Windows-cookie access policy must authorize a dedicated read-only rendering route; the app was not changed.');
+  if(msgs.some(t=>t.startsWith('APP100_RENDER_AUTH_REQUIRED grid ')))terminal('Grid IIS returned HTTP 403 to the APP100 renderer Windows identity. The Grid page was not captured. An IIS administrator must verify effective Windows authentication and authorize the rendering identity or provide an approved domain render account.');
+    if(msgs.some(t=>t.startsWith('APP100_RENDER_FAILED')))terminal('APP100 renderer failed. Request #'+n+'; inspect its diagnostic receipt before retrying.');
+  }
   if(generation!==renderGeneration)return;
   if(ready){
    const [,app,id,hash,count]=ready,num=Number(count);
@@ -132,13 +149,17 @@ async function imageResult(n,request,x,generation){
     if(parts.has(index)&&parts.get(index)!==m[3])throw Error('Conflicting PNG segment.');
     parts.set(index,m[3]);
    }
-   if(parts.size!==num)throw Error('Incomplete PNG segments.');
+   if(parts.size!==num){
+    x.textContent='Request #'+n+' · transferring '+parts.size+'/'+num+' screenshot parts';
+    await renderDelay(1500);continue;
+   }
    const bytes=Array.from({length:num},(_,i)=>atob(parts.get(i+1))).join('');
    if(bytes.length<1024||bytes.length>1572864||bytes.slice(0,8)!=='\x89PNG\r\n\x1a\n')throw Error('Invalid PNG header or size.');
    const data=Uint8Array.from(bytes,c=>c.charCodeAt(0));
    const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data))).map(i=>i.toString(16).padStart(2,'0')).join('');
    if(sha!==hash)throw Error('PNG hash verification failed.');
    if(generation!==renderGeneration)return;
+   activeRenderRequests.delete(key);
    const url=URL.createObjectURL(new Blob([data],{type:'image/png'}));
    renderImageUrls.add(url);
    x.textContent='Rendered '+app+(request.layout_id?' · version '+request.layout_id:'');
@@ -168,11 +189,26 @@ async function imageResult(n,request,x,generation){
    return;
   }
   if(generation!==renderGeneration)return;
-  x.textContent='Rendering '+request.app+' on APP100…';
-  // Fast first-result detection, then relax the polling cadence to limit API load.
-  await new Promise(done=>setTimeout(done,attempt<12?2500:4500));
+  const progress=msgs.filter(t=>/^APP100_RENDER_PROGRESS (starting|loading|capturing|transferring)$/.test(t)).at(-1);
+  const parts=msgs.filter(t=>t.startsWith('APP100_RENDER_PART ')).length;
+  const stage=parts?'Transferring screenshot ('+parts+' parts)':progress?({starting:'Runner started',loading:'Loading dashboard',capturing:'Capturing viewport',transferring:'Transferring screenshot'})[progress.split(' ')[1]]:'Queued / awaiting APP100';
+  if(stage!==lastStage||attempt%2===0){x.textContent='Request #'+n+' · '+stage+' · '+elapsed()+'s';lastStage=stage;}
+  await renderDelay(document.hidden?8000:progress||parts?1500:3000);
  }
- throw Error('Render result was not returned.');
+ if(generation!==renderGeneration)return;
+ // A local polling deadline is not a failed server job. Reuse the same issue.
+ x.textContent='Request #'+n+' is still pending. No duplicate render is needed.';
+ const resume=document.createElement('button');resume.type='button';resume.className='button';resume.textContent='Check existing render';
+ resume.addEventListener('click',async()=>{
+   if(rendering||generation!==renderGeneration)return;
+   rendering=true;document.getElementById('renderSend').disabled=true;resume.disabled=true;
+   try{await imageResult(n,request,x,generation);}
+   catch(err){if(generation===renderGeneration){x.textContent='Render unavailable: '+err.message;x.classList.add('error');}}
+   finally{if(generation===renderGeneration){rendering=false;document.getElementById('renderSend').disabled=false;}}
+ });
+ x.append(document.createTextNode(' '),resume);
+ return;
+
 }
 document.addEventListener('keydown',ev=>{
  if(ev.key==='Escape'){
@@ -200,11 +236,16 @@ document.getElementById('renderForm').addEventListener('submit',async e=>{
  bubble(q,'user');input.value='';const reply=bubble('Submitting private render request…');
  rendering=true;document.getElementById('renderSend').disabled=true;
  try{
-  const issue=await api('/issues','POST',{title:'APP100 render: '+request.app,body:JSON.stringify(request)});
+  const key=renderRequestKey(request);
+  let number=activeRenderRequests.get(key);
+  if(!number){
+   const issue=await api('/issues','POST',{title:'APP100 render: '+request.app,body:JSON.stringify(request)});
+   if(!Number.isSafeInteger(issue.number)||issue.number<=0)throw Error('Missing request ID.');
+   number=issue.number;activeRenderRequests.set(key,number);
+  }
   if(generation!==renderGeneration)return;
-  if(!Number.isSafeInteger(issue.number)||issue.number<=0)throw Error('Missing request ID.');
   saveRenderToken();
-  await imageResult(issue.number,request,reply,generation);
+  await imageResult(number,request,reply,generation);
  }catch(err){
   if(generation!==renderGeneration)return;
   reply.textContent='Render unavailable: '+err.message;
