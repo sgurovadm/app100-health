@@ -444,7 +444,7 @@ body.render-modal-open{overflow:hidden}
 <div id="intelligenceRepoFields" class="intelligence-fields" hidden><label>Approved repository<input id="intelligenceRepo" maxlength="120" placeholder="sgurovadm/repository" autocomplete="off"></label><label>Approved file (optional)<input id="intelligencePath" maxlength="220" placeholder="Controllers/HomeController.cs" autocomplete="off"></label></div>
 <div id="intelligenceSqlFields" class="intelligence-fields" hidden><span id="intelligenceSqlSelection" class="subtle">Choose a completed result in SQL Insights.</span><button type="button" class="button" id="intelligenceOpenSql">Open SQL Insights</button></div>
 <button type="button" class="button" id="intelligenceAccess">Configure access</button></div></details>
-<form id="intelligenceForm" class="intelligence-form"><label class="sr-only" for="intelligenceQuestion">Ask a question</label><div class="intelligence-composer"><textarea id="intelligenceQuestion" rows="2" maxlength="1200" placeholder="Ask anything about operations…" required></textarea><button type="submit" class="button primary" id="intelligenceSend" aria-label="Send message">Send ↑</button></div><div class="intelligence-disclaimer">Read-only AI · Verify important conclusions · Do not include sensitive data.</div></form>
+<form id="intelligenceForm" class="intelligence-form"><label class="sr-only" for="intelligenceQuestion">Ask a question</label><div class="intelligence-composer"><textarea id="intelligenceQuestion" rows="2" maxlength="1200" placeholder="Ask anything about operations…" required></textarea><button type="submit" class="button primary" id="intelligenceSend" aria-label="Send message">Send ↑</button></div><div class="intelligence-disclaimer">Send shares approved evidence with Groq · Read-only · Verify important conclusions.</div></form>
 </section></div></div></main><dialog id="aiStatusDialog" aria-labelledby="aiStatusTitle"><div class="ai-status-head"><strong id="aiStatusTitle">AI availability</strong><button type="button" class="button" id="aiStatusClose" autofocus>Close</button></div><p id="aiStatusDetail" role="status"></p><div class="ai-status-actions"><button type="button" class="button primary" id="aiStatusTest">Test connection</button><button type="button" class="button" id="aiStatusAccess">Configure access</button></div><div class="subtle">Tests use a fixed synthetic prompt only. No operational evidence is included.</div></dialog><div class="footer">Health data is read-only · Private rendering uses APP100 · No deployment</div>
 </div>
 <script>
@@ -777,8 +777,9 @@ async function refresh(silent){
   }else{
    try{localStorage.removeItem(TOKEN_STORAGE_KEY)}catch(_){}
   }
+  const firstUnlock=document.body.classList.contains('locked');
   document.body.classList.remove('locked');$('authGate').style.display='none';$('authToken').value='';$('authError').textContent='';
-  refreshHeartbeat();window.healthIntelligence?.refreshStatus();
+  refreshHeartbeat();window.healthIntelligence?.refreshStatus(firstUnlock);
  }catch(e){
   if(document.body.classList.contains('locked')){$('authError').textContent='Cannot load private data: '+e.message+'. Check token scope, expiry and repository access.';return}
   if(/HTTP 401|HTTP 403|HTTP 404/.test(e.message)){lockDashboard('GitHub denied access ('+e.message+'). Enter a valid read-only token.');return}
@@ -974,4 +975,4 @@ setInterval(updateHeartbeatCountdown,1000);setInterval(displayHeartbeat,5000);di
 #aiStatusDetail{font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .ai-status-actions{margin:10px 0 7px;justify-content:flex-start}
 @media(max-width:850px){.mast .tab{font-size:clamp(8px,1.9vw,10px)}.health-probes{gap:3px}.health-probe{padding:4px 5px;gap:3px}#tab-intelligence .intelligence-panel{padding:7px;gap:6px}.intelligence-bubble{font-size:13px;max-width:100%;padding:8px 10px}.intelligence-composer textarea,.intelligence-context input{font-size:16px}.intelligence-chat{gap:8px;padding:4px 1px}}
-</style><script src="./intelligence.js?v=20261215-chat3"></script></body></html>
+</style><script src="./intelligence.js?v=20261215-chat4"></script></body></html>

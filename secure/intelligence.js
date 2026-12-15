@@ -6,7 +6,7 @@ const TITLE='APP100 Intelligence: analyze',PREFIX='APP100_INTELLIGENCE_RESULT ',
 const STATUS_ISSUE=1066,STATUS_TITLE='APP100 AI availability (private status)',FRESH_MS=15*60*1000;
 const pointers=new Map();
 let epoch=0,authEpoch=0,busy=false,smokeBusy=false,history=[],historyContext='',selectedSqlIssue=null;
-let aiStatus=null,statusReadError='',statusPending=false;
+let aiStatus=null,statusReadError='',statusPending=false,lastAutoProbeAttempt=0;
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const node=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x};
 function isUnlocked(){return !document.body.classList.contains('locked')&&Boolean(authToken)}
@@ -190,7 +190,6 @@ async function generalSubmit(e){
  let req,key,out,n=null,generation=epoch;
  try{
   canUse();({req,key}=generalRequest());
-  if(!window.confirm('Send your question and approved screened evidence to Groq Cloud for read-only analysis?'))return;
   generation=++epoch;setBusy(true);
   bubble('user',req.question);out=bubble('assistant');$('intelligenceQuestion').value='';$('intelligenceContext').open=false;
   const valid=()=>epoch===generation&&out.isConnected&&isUnlocked();
@@ -215,7 +214,7 @@ function failurePanel(job,run,stepIndex,blob){
  }
  const subject={job:job.name,started_local:run.started_local,duration_seconds:run.duration_seconds,step_index:stepIndex};
  const key=JSON.stringify([blob,subject]);
- status(out,'Get a concise explanation of the retained execution evidence.');
+ status(out,'Send approved execution evidence to Groq for a concise, read-only explanation.');
  let working=false;
  const session=authEpoch,valid=()=>wrap.isConnected&&isUnlocked()&&authEpoch===session;
  async function checkOrSubmit(auto){
@@ -226,7 +225,6 @@ function failurePanel(job,run,stepIndex,blob){
    let r;
    if(p){pending(out);r=await poll(p.number,p.req,valid,auto?1:45)}
    else{
-    if(!window.confirm('Send approved screened failure evidence to Groq Cloud for read-only analysis?'))return;
     const req=makeRequest('failure',stepIndex===null?'Explain the selected failed execution in a few sentences. Distinguish confirmed evidence from hypotheses.':'Explain the selected failed SQL Agent step in a few sentences. Distinguish confirmed evidence from hypotheses.',{blob,subject});
     pending(out);
     r=await submit(req,valid,n=>{if(authEpoch===session){p={number:n,req};pointers.set(key,p)}});
@@ -261,9 +259,9 @@ function drawStatus(){
  if(!fresh&&aiStatus?.checked_utc)text='Last check is stale. '+text;
  if(statusReadError)text='Availability could not be refreshed. '+text;
  pill.title='AI: '+text;pill.setAttribute('aria-label','AI: '+text);
- $('aiStatusDetail').textContent=text;
+ if(!smokeBusy)$('aiStatusDetail').textContent=text;
 }
-async function refreshStatus(){
+async function refreshStatus(probeIfStale=false){
  if(!isUnlocked()||document.hidden||statusPending){drawStatus();return}
  statusPending=true;const generation=authEpoch;
  try{
@@ -278,21 +276,34 @@ async function refreshStatus(){
      (data.model!==null&&(typeof data.model!=='string'||!/^[A-Za-z0-9_./-]{1,120}$/.test(data.model))))throw Error('Invalid AI status');
   aiStatus=data;statusReadError='';
  }catch(_){if(generation===authEpoch)statusReadError='unavailable'}
- finally{statusPending=false;if(generation===authEpoch)drawStatus()}
+ finally{
+  statusPending=false;
+  if(generation===authEpoch){
+   drawStatus();
+   const at=aiStatus?Date.parse(aiStatus.checked_utc):NaN;
+   const stale=!Number.isFinite(at)||Date.now()-at>FRESH_MS||Date.now()-at< -5000;
+   // Only an app-open/resume/AI-tab event can initiate a stale synthetic check.
+   // The 30-second status reader never starts hosted inference by itself.
+   if(probeIfStale&&stale&&!statusReadError&&!busy&&!smokeBusy&&isUnlocked()&&!document.hidden&&
+      typeof renderAccessToken==='string'&&renderAccessToken&&Date.now()-lastAutoProbeAttempt>=FRESH_MS){
+    lastAutoProbeAttempt=Date.now();void smoke();
+   }
+  }
+ }
 }
 async function smoke(){
  if(smokeBusy||!isUnlocked())return;
- smokeBusy=true;const generation=authEpoch,btn=$('aiStatusTest');btn.disabled=true;
+ smokeBusy=true;lastAutoProbeAttempt=Date.now();const generation=authEpoch,btn=$('aiStatusTest');btn.disabled=true;
  const valid=()=>generation===authEpoch&&isUnlocked();
  try{
   $('aiStatusDetail').textContent='Testing Groq connection…';
   const req=makeRequest('smoke','Test Groq connection with synthetic data only.');
   const r=await submit(req,valid,()=>{});
   if(!valid())return;
-  if(r){await refreshStatus();if(r.status!=='succeeded')$('aiStatusDetail').textContent=r.answer}
+  if(r){await refreshStatus();if(r.status!=='succeeded')$('aiStatusDetail').textContent=r.answer;else $('aiStatusDetail').textContent='Groq connection verified.'}
   else $('aiStatusDetail').textContent='No verified response yet. Check AI availability again.';
  }catch(e){if(valid())$('aiStatusDetail').textContent=friendlyError(e)}
- finally{smokeBusy=false;btn.disabled=false}
+ finally{smokeBusy=false;btn.disabled=false;if(valid()&&aiStatus?.state==='healthy')drawStatus()}
 }
 function newChat(){epoch++;history=[];historyContext='';setBusy(false);$('intelligenceQuestion').value='';welcome()}
 function clear(){
@@ -311,10 +322,10 @@ $('liveAi').addEventListener('click',()=>{drawStatus();if(!$('aiStatusDialog').o
 $('aiStatusClose').addEventListener('click',()=>$('aiStatusDialog').close());
 $('aiStatusTest').addEventListener('click',smoke);
 $('aiStatusAccess').addEventListener('click',requestAccess);
-document.addEventListener('app100:tab',e=>{if(e.detail==='intelligence')refreshStatus()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStatus()});
-window.addEventListener('pageshow',refreshStatus);
-setInterval(refreshStatus,30000);setInterval(drawStatus,5000);
+document.addEventListener('app100:tab',e=>{if(e.detail==='intelligence')refreshStatus(true)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStatus(true)});
+window.addEventListener('pageshow',()=>refreshStatus(true));
+setInterval(()=>refreshStatus(false),30000);setInterval(drawStatus,5000);
 window.healthIntelligence={failurePanel,attachSqlReceipt,clear,refreshStatus};
-fields();drawStatus();refreshStatus();
+fields();drawStatus();refreshStatus(true);
 })();
