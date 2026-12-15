@@ -372,6 +372,7 @@ body.render-modal-open{overflow:hidden}
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="iis">IIS</button>
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="workdesk">Work Desk</button>
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="render">Render</button>
+<button type="button" class="tab" role="tab" aria-selected="false" data-tab="intelligence">AI</button>
 </nav><button type="button" class="button icon-action" id="reload" title="Refresh published data" aria-label="Refresh published data">↻</button></div></header>
 <div class="notice" id="notice" role="status" aria-live="polite">Loading verified APP100 readings.</div>
 <main class="tabhost"><div class="tabpage active" id="tab-overview" role="tabpanel"><div class="subnav" role="group" aria-label="Dashboard view"><button type="button" class="sub active" data-view="overview">Overview</button><button type="button" class="sub" data-view="latency">Response times</button></div><section class="cards" aria-label="Health indicators">
@@ -432,6 +433,18 @@ body.render-modal-open{overflow:hidden}
 <div class="subtle" id="renderHelpText">Rendering needs a separate fine-grained token for <strong>sgurovadm/app100_operations</strong> with <strong>Issues: Read/write</strong>. Uncheck Remember for session-only access. If selected, the render token is saved in this browser’s local storage (not encrypted), accessible to anyone with this browser profile. Use only on your trusted personal device. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Create render token ↗</a></div>
 </div>
 <div class="subtle render-help">Rendering requires Issues: Read/write on the private repository. <button type="button" class="render-access-link" id="renderShowAccess">Change render access</button></div>
+</section></div></div>
+<div class="tabpage" id="tab-intelligence" role="tabpanel"><div class="layout"><section class="panel wide intelligence-panel">
+<div class="panelhead"><div><h2>Operations Intelligence</h2><div class="subtle">Groq · read-only analysis of approved GitHub and APP100 evidence</div></div></div>
+<form id="intelligenceForm" class="intelligence-form">
+<label>Evidence source<select id="intelligenceMode"><option value="overview">Published Health snapshot</option><option value="repository">Approved GitHub repository</option><option value="sql_receipt">Approved SQL Insights result</option></select></label>
+<div id="intelligenceRepoFields" class="intelligence-fields" hidden><label>Repository<input id="intelligenceRepo" maxlength="120" placeholder="sgurovadm/repository" autocomplete="off"></label><label>Approved source path (optional)<input id="intelligencePath" maxlength="220" placeholder="Controllers/HomeController.cs" autocomplete="off"></label></div>
+<div id="intelligenceSqlFields" class="intelligence-fields" hidden><label>Completed SQL request issue #<input id="intelligenceSqlIssue" type="number" min="1" max="2147483647" step="1" inputmode="numeric"></label><button type="button" class="button" id="intelligenceOpenSql">Open SQL Insights</button></div>
+<label>Question<textarea id="intelligenceQuestion" rows="3" maxlength="1200" placeholder="Which jobs are failing and what should I investigate?" required></textarea></label>
+<div class="subtle">Only approved, screened evidence is sent to Groq after confirmation. Never enter passwords, keys, customer information or raw logs. No SQL commands or repairs are executed by AI.</div>
+<div class="intelligence-actions"><button type="submit" class="button primary" id="intelligenceSend">Analyze</button><button type="button" class="button" id="intelligenceSmoke">Test Groq</button><button type="button" class="button" id="intelligenceAccess">Change request access</button></div></form>
+<div class="intelligence-actions"><label class="intelligence-receipt-label">Previous intelligence request #<input id="intelligenceLookup" type="number" min="1" max="2147483647" step="1" inputmode="numeric"></label><button type="button" class="button" id="intelligenceCheck">Check result</button></div>
+<div id="intelligenceOutput" class="intelligence-output" role="status" aria-live="polite">Select evidence and ask a question. Results are saved in the private operations repository.</div>
 </section></div></div></main><div class="footer">Health data is read-only · Private rendering uses APP100 · No deployment</div>
 </div>
 <script>
@@ -440,13 +453,14 @@ const $=id=>document.getElementById(id);
 const palette={healthy:'#09C698',review:'#E5A43B',slow:'#E5A43B',error:'#DC4B58',succeeded:'#09C698',failed:'#DC4B58',other:'#9DA9BE'};
 const TOKEN_STORAGE_KEY='app100-private-health:github-readonly-token:v1';
 let current=null,lastGoodSql=null,receivedAt=null,selectedApp='',feedError='',authToken='',rememberRequested=false;
+let currentHealthBlob=null,lastGoodSqlBlob=null;
 function forgetToken(){
  authToken='';rememberRequested=false;
  try{localStorage.removeItem(TOKEN_STORAGE_KEY)}catch(_){}
  $('authToken').value='';$('rememberBrowser').checked=false;
 }
 function lockDashboard(message){
- forgetToken();current=null;lastGoodSql=null;liveHeartbeat=null;latestHeartbeatReceivedAt=Date.now();displayHeartbeat();updateHeartbeatCountdown();document.body.classList.add('locked');
+ forgetToken();current=null;lastGoodSql=null;currentHealthBlob=null;lastGoodSqlBlob=null;window.healthIntelligence?.clear();liveHeartbeat=null;latestHeartbeatReceivedAt=Date.now();displayHeartbeat();updateHeartbeatCountdown();document.body.classList.add('locked');
  $('authGate').style.display='grid';$('authError').textContent=message||'';
 }
 
@@ -590,11 +604,12 @@ function sqlRunDetail(job,run,index,stale){
  }
  for(const [label,value] of [['Started (APP100)',started],['Duration',fmt(run.duration_seconds)+' seconds'],['Calculated finish (APP100)',ended],['SQL Agent outcome',runName(run.status)]]){const item=el('div',null,'sql-detail-field');item.append(el('span',label),el('strong',value));fields.append(item)}
  detail.append(fields);
+ if(run.status===0&&window.healthIntelligence)detail.append(window.healthIntelligence.failurePanel(job,run,null,stale?lastGoodSqlBlob:currentHealthBlob));
  if(stale)detail.append(el('div','Showing last retained SQL Agent history; current SQL reporting is unavailable.','sql-detail-note'));
  if(Array.isArray(run.steps)&&run.steps.length){
    const title=el('strong','Recorded job steps','sql-detail-subtitle');detail.append(title);
    const steps=el('div',null,'sql-detail-steps');
-   for(const step of run.steps){const row=el('div',null,'sql-detail-step');row.append(el('strong','Step '+String(step.step_id??'?')+(step.step_name?' · '+step.step_name:'')),el('span',runName(step.status)),el('span',step.started_local||'Start not retained'),el('span',Number.isFinite(step.duration_seconds)?fmt(step.duration_seconds)+' seconds':'Duration not retained'));if(Number.isInteger(step.sql_message_id)&&step.sql_message_id>0)row.append(el('span','SQL error '+step.sql_message_id));if(Number.isInteger(step.sql_severity)&&step.sql_severity>0)row.append(el('span','Severity '+step.sql_severity));if(step.message)row.append(el('p',step.message));steps.append(row)}
+   for(const [stepIndex,step] of run.steps.entries()){const row=el('div',null,'sql-detail-step');row.append(el('strong','Step '+String(step.step_id??'?')+(step.step_name?' · '+step.step_name:'')),el('span',runName(step.status)),el('span',step.started_local||'Start not retained'),el('span',Number.isFinite(step.duration_seconds)?fmt(step.duration_seconds)+' seconds':'Duration not retained'));if(Number.isInteger(step.sql_message_id)&&step.sql_message_id>0)row.append(el('span','SQL error '+step.sql_message_id));if(Number.isInteger(step.sql_severity)&&step.sql_severity>0)row.append(el('span','Severity '+step.sql_severity));if(step.message)row.append(el('p',step.message));if(step.status===0&&window.healthIntelligence)row.append(window.healthIntelligence.failurePanel(job,run,stepIndex,stale?lastGoodSqlBlob:currentHealthBlob));steps.append(row)}
    detail.append(steps);
    detail.append(el('div','Failed steps are attached to this specific SQL Agent execution. Error text is limited and screened for credential material.','sql-detail-note'));
  }else{
@@ -750,7 +765,11 @@ async function refresh(silent){
   const bytes=Uint8Array.from(atob(file.content.replace(/\s/g,'')),c=>c.charCodeAt(0));
   const next=JSON.parse(new TextDecoder().decode(bytes));
   if(!next||next.schema!==1||!Array.isArray(next.sites)||!Array.isArray(next.jobs))throw Error('Invalid private health snapshot schema');
-  if(!current||new Date(next.collected_utc).getTime()>new Date(current.collected_utc).getTime())render(next);
+  if(!current||new Date(next.collected_utc).getTime()>new Date(current.collected_utc).getTime()){
+   currentHealthBlob=typeof file.sha==='string'&&/^[a-f0-9]{40}$/.test(file.sha)?file.sha:null;
+   if(next.sql_ok===true)lastGoodSqlBlob=currentHealthBlob;
+   render(next);
+  }
   receivedAt=Date.now();feedError='';updateFreshness();displayHeartbeat();
   if(rememberRequested){
    try{localStorage.setItem(TOKEN_STORAGE_KEY,authToken)}
@@ -906,4 +925,20 @@ setInterval(updateHeartbeatCountdown,1000);setInterval(displayHeartbeat,5000);di
 #tab-render.sql-mode .sql-insights-panel{min-height:250px}
 @media(max-width:700px){#tab-render .sql-insights-form{grid-template-columns:1fr}#tab-render .sql-insights-form label[for="sqlInsightsQuestion"],#tab-render .sql-insights-period,#tab-render .sql-insights-controls{grid-column:1}}
 </style>
-<script src="./sql-insights.js?v=20261209-wide-preview1"></script><script src="./private-workdesk.js?v=20261209-distinct-queues1"></script></body></html>
+<script src="./sql-insights.js?v=20261215-ai-receipt1"></script><script src="./private-workdesk.js?v=20261209-distinct-queues1"></script><style>
+#tab-intelligence .intelligence-panel{overflow-y:auto;overscroll-behavior:contain;min-height:0;gap:8px}
+.intelligence-form,.intelligence-fields{display:grid;gap:8px}
+.intelligence-fields[hidden]{display:none}
+.intelligence-form label,.intelligence-receipt-label{display:grid;gap:3px;font-size:11px;font-weight:700;color:#52607a;min-width:0}
+.intelligence-form input,.intelligence-form select,.intelligence-form textarea,.intelligence-receipt-label input{box-sizing:border-box;width:100%;min-width:0;border:1px solid #d8dfeb;border-radius:7px;background:white;color:#24304f;padding:8px;font:inherit}
+.intelligence-form textarea{resize:vertical;min-height:64px}
+.intelligence-actions{display:flex;align-items:flex-end;gap:7px;flex-wrap:wrap}
+.intelligence-actions .button{min-height:34px}
+.intelligence-receipt-label{flex:1 1 130px}
+.intelligence-output{border:1px solid #dce4f0;border-radius:8px;background:#f7f9fd;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.55;color:#24304f}
+.intelligence-output strong,.intelligence-output span,.intelligence-output a{display:block}
+.intelligence-output .ai-evidence{font-size:10px;color:#65728b;margin-top:7px}
+.ai-failure-panel{width:100%;min-width:0;display:grid;gap:5px;padding:7px;border:1px solid #dce4f0;border-radius:8px;background:#f5f7fc;box-sizing:border-box;margin:6px 0}
+.ai-failure-panel .intelligence-output{border:0;padding:5px;background:white}
+@media(max-width:850px){.mast .tab{font-size:clamp(8px,1.9vw,10px)}#tab-intelligence .intelligence-panel{padding:8px}.intelligence-form textarea,.intelligence-form input,.intelligence-receipt-label input{font-size:16px}}
+</style><script src="./intelligence.js?v=20261215-groq2"></script></body></html>
