@@ -115,6 +115,12 @@ function validateReceipt(req,r){
     (req.mode==='smoke'&&src.kind!=='synthetic'))
    throw Error('Response does not match the selected evidence.');
  }
+ if(r.local_answer!==undefined&&(
+    r.status!=='error'||typeof r.local_answer!=='string'||r.local_answer.length>2200||
+    !['overview','failure'].includes(req.mode)||!r.source||
+    r.source.kind!=='health_snapshot'||r.source.blob!==req.source_blob||
+    r.source.diagnostic_mode!=='deterministic'))
+  throw Error('Invalid local diagnostic result.');
  return r;
 }
 function displayReceipt(out,r){
@@ -135,6 +141,11 @@ function displayReceipt(out,r){
  }
  else{
   const a=r.answer;
+  if(r.local_answer){
+   formatAnswer(out,r.local_answer);
+   out.append(node('div','Groq unavailable: '+a+' · local findings only · Gemma off','intelligence-provenance'));
+   scrollChat();refreshStatus();return;
+  }
   const readable=/^(Operational evidence export is disabled|Repository is not enrolled|Approved source|Source file is not enrolled|External SQL summary|SQL export requires|Question may contain|Groq returned HTTP|Groq did not return|GROQ_API_KEY|Groq model|No unique verified SQL|Selected failed|Failed execution|Job missing|This snapshot|Source excerpt withheld)/.test(a);
   status(out,readable?a:'AI could not complete the analysis. Please check the selected context or AI availability.');
  }
