@@ -650,7 +650,9 @@ function renderJobs(){
  if(!current)return;
  const stale=current.sql_ok!==true,source=stale?(lastGoodSql?.jobs||[]):current.jobs;
  const q=$('jobSearch').value.trim().toLowerCase(),flt=$('jobFilter').value;
- const rows=source.filter(j=>j.name.toLowerCase().includes(q)&&(!flt||(flt==='empty'?!(j.runs||[]).length:flt==='failed'?j.runs?.[0]?.status===0:j.runs?.[0]?.status===1)));
+ const matching=source.filter(j=>j.name.toLowerCase().includes(q)&&(!flt||(flt==='empty'?!(j.runs||[]).length:flt==='failed'?j.runs?.[0]?.status===0:j.runs?.[0]?.status===1)));
+ // Keep jobs with retained execution history first, preserving order within each group.
+ const rows=[...matching.filter(j=>j.runs?.length),...matching.filter(j=>!j.runs?.length)];
  const body=$('jobRows');body.replaceChildren();
  const slice=paginate(rows,jobPage,body,'jobPage','jobPrev','jobNext');jobPage=slice.idx;
  for(const j of slice.subset){
