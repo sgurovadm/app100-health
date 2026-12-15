@@ -319,6 +319,27 @@ body.render-modal-open{overflow:hidden}
  .mast>.toolbar{grid-column:1/-1;grid-row:2;width:100%;min-width:0}
  .mast .brand-copy{min-width:0}
 }
+
+/* Expandable SQL Agent execution details; the existing single-row table layout remains unchanged. */
+#tab-jobs .runstrip .run{border:0;padding:0;cursor:pointer;min-height:17px;appearance:none}
+#tab-jobs .runstrip .run:hover{outline:2px solid #171777;outline-offset:2px}
+#tab-jobs .runstrip .run[aria-expanded="true"]{outline:2px solid #171777;outline-offset:2px}
+#tab-jobs .runstrip .run:focus-visible{outline:3px solid #0808EE;outline-offset:2px}
+#tab-jobs .sql-detail-row td{padding:4px 8px 10px;background:#f5f7fc!important}
+#tab-jobs .sql-run-detail{border:1px solid #dce4f0;border-radius:8px;padding:10px;background:#fff;color:#24304f;font-size:11px}
+#tab-jobs .sql-detail-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+#tab-jobs .sql-detail-head>strong{font-size:12px;overflow-wrap:anywhere}
+#tab-jobs .sql-detail-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:7px}
+#tab-jobs .sql-detail-field{display:flex;flex-direction:column;gap:3px;min-width:0}
+#tab-jobs .sql-detail-field>span{font-size:10px;color:#65728b}
+#tab-jobs .sql-detail-field>strong{overflow-wrap:anywhere;font-size:11px}
+#tab-jobs .sql-detail-note{margin-top:8px;color:#647187;font-size:10px}
+#tab-jobs .sql-detail-fail{color:#ac2946}
+#tab-jobs .sql-detail-subtitle{display:block;margin-top:12px;margin-bottom:6px}
+#tab-jobs .sql-detail-steps{display:grid;gap:6px}
+#tab-jobs .sql-detail-step{display:flex;gap:10px;flex-wrap:wrap;border-top:1px solid #edf0f6;padding-top:5px}
+#tab-jobs .sql-detail-step p{width:100%;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+
 </style></head>
 <body class="locked">
 <div id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle" style="position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:20px;background:#f3f6fb">
@@ -366,7 +387,7 @@ body.render-modal-open{overflow:hidden}
 </div></div><div class="tabpage" id="tab-iis" role="tabpanel"><div class="subnav" role="group" aria-label="Dashboard view"><button type="button" class="sub active" data-view="overview">Overview</button><button type="button" class="sub" data-view="iis">IIS applications</button><button type="button" class="sub" data-view="latency">Response times</button></div><div class="layout">
 <section class="panel wide"><div class="panelhead"><div><h2>IIS application inventory</h2><div class="subtle">All monitored endpoints · historical sparklines are per-app scaled</div></div><div class="controls"><input class="filter search" id="siteSearch" type="search" placeholder="Find application…" aria-label="Search IIS apps"><select class="filter" id="siteState"><option value="">All states</option><option value="healthy">Healthy</option><option value="review">Review</option><option value="slow">Slow</option><option value="error">Error</option></select><select class="filter" id="siteSort"><option value="state">Issues first</option><option value="latency">Slowest first</option><option value="name">Name A–Z</option></select><span class="subtle" id="siteShowing"></span></div></div><div class="tablewrap"><table class="table"><thead><tr><th>Application</th><th>Status</th><th>HTTP</th><th>Latest</th><th>Recent latency</th></tr></thead><tbody id="siteRows"></tbody></table></div><div class="pager"><button type="button" id="sitePrev" class="button">◀ Prev</button><span id="sitePage" aria-live="polite">Page 1</span><button type="button" id="siteNext" class="button">Next ▶</button></div></section>
 </div></div><div class="tabpage" id="tab-jobs" role="tabpanel"><div class="subnav" role="group" aria-label="SQL Jobs view"><button type="button" class="sub" data-view="sql">Outcomes</button><button type="button" class="sub active" data-view="jobs">Execution history</button></div><div class="layout">
-<section class="panel wide"><div class="panelhead"><div><h2>SQL Agent · execution history</h2><div class="subtle">Up to 15 retained records per job · newest at left · not a live run-state query</div></div><div class="controls"><input id="jobSearch" class="filter search" type="search" placeholder="Find SQL job…" aria-label="Search SQL jobs"><select class="filter" id="jobFilter"><option value="">All jobs</option><option value="failed">Failed latest</option><option value="success">Succeeded latest</option><option value="empty">No history</option></select><span class="subtle" id="jobShowing"></span></div></div><div class="tablewrap"><table class="table"><thead><tr><th>SQL Agent job</th><th>Recent runs</th><th>Latest status</th><th>Latest start (APP100)</th><th>Duration</th></tr></thead><tbody id="jobRows"></tbody></table></div><div class="pager"><button type="button" id="jobPrev" class="button">◀ Prev</button><span id="jobPage" aria-live="polite">Page 1</span><button type="button" id="jobNext" class="button">Next ▶</button></div></section>
+<section class="panel wide"><div class="panelhead"><div><h2>SQL Agent · execution history</h2><div class="subtle">Click an execution bar for details; click again to collapse · up to 15 retained records per job</div></div><div class="controls"><input id="jobSearch" class="filter search" type="search" placeholder="Find SQL job…" aria-label="Search SQL jobs"><select class="filter" id="jobFilter"><option value="">All jobs</option><option value="failed">Failed latest</option><option value="success">Succeeded latest</option><option value="empty">No history</option></select><span class="subtle" id="jobShowing"></span></div></div><div class="tablewrap"><table class="table"><thead><tr><th>SQL Agent job</th><th>Recent runs</th><th>Latest status</th><th>Latest start (APP100)</th><th>Duration</th></tr></thead><tbody id="jobRows"></tbody></table></div><div class="pager"><button type="button" id="jobPrev" class="button">◀ Prev</button><span id="jobPage" aria-live="polite">Page 1</span><button type="button" id="jobNext" class="button">Next ▶</button></div></section>
 </div></div><div class="tabpage" id="tab-workdesk" role="tabpanel"><div class="layout">
 <section class="panel wide"><div class="panelhead"><div><h2>Development · Triage &amp; Coding</h2><div class="subtle">Authoritative developer attention is per Windows user, independently from My Assignments.</div></div><a class="button" href="https://analytics.camhydro.com/ai_devforge/Development" target="_blank" rel="noopener noreferrer">Open live Development ↗</a></div><div class="info">Developer triage uses live Outlook mail screening and completed-card exclusions; coding uses active AgentJob stages. The APP100 SQL assignment feed below is a different list. Your signed-in Development page is the authoritative attention queue.</div></section>
 <section class="panel wide"><div class="panelhead"><div><h2>My Work · open assignments</h2><div class="subtle">Only Open, In Progress and Blocked EmployeeTask assignments; these are not Development Triage or Coding jobs.</div></div><div style="display:flex;align-items:center;gap:8px"><button type="button" id="workReload" class="button" title="Refresh authorized private Work Desk metadata">↻ Refresh private queue</button><span id="workStatus" class="chip">Private source unavailable</span></div></div><div id="workMessage" class="info">This section reads private EmployeeTask assignment metadata. It does not represent the Development Triage or Coding queues.</div><div id="workTable" class="tablewrap hide"><table class="table"><thead><tr><th>Priority</th><th>Request</th><th>Stage</th><th>Category</th><th>Updated UTC</th></tr></thead><tbody id="workRows"></tbody></table></div></section>
@@ -546,7 +567,74 @@ function trend(site){const root=$('trendChart');root.replaceChildren();const his
 function renderSites(){if(!current)return;const q=$('siteSearch').value.trim().toLowerCase(),state=$('siteState').value,sort=$('siteSort').value;const rank={error:0,slow:1,review:2,healthy:3};const rows=current.sites.filter(s=>(!state||s.state===state)&&s.app.toLowerCase().includes(q)).sort((a,b)=>sort==='latency'?b.elapsed_ms-a.elapsed_ms:sort==='name'?a.app.localeCompare(b.app):(rank[a.state]??4)-(rank[b.state]??4)||a.app.localeCompare(b.app));const body=$('siteRows');body.replaceChildren();const slice=paginate(rows,sitePage,body,'sitePage','sitePrev','siteNext');sitePage=slice.idx;for(const s of slice.subset){const label=el('span',s.app,'name');label.title=s.app;addRow(body,[label,statePill(s.state),String(s.http_status),el('span',fmt(s.elapsed_ms)+' ms'),spark(s.history)])}if(!rows.length)empty(body,5,'No matching IIS endpoints');$('siteShowing').textContent=rows.length+' / '+current.sites.length}
 function runName(status){return {0:'Failed',1:'Succeeded',2:'Retry',3:'Cancelled',4:'In progress'}[status]||'Unknown'}
 function runClass(status){return {0:'fail',1:'ok',2:'retry',3:'cancel',4:'active'}[status]||'cancel'}
-function renderJobs(){if(!current)return;const q=$('jobSearch').value.trim().toLowerCase(),flt=$('jobFilter').value;const rows=(current.sql_ok===true?current.jobs:(lastGoodSql?.jobs||[])).filter(j=>j.name.toLowerCase().includes(q)&&(!flt||(flt==='empty'?!(j.runs||[]).length:flt==='failed'?j.runs?.[0]?.status===0:j.runs?.[0]?.status===1)));const body=$('jobRows');body.replaceChildren();const slice=paginate(rows,jobPage,body,'jobPage','jobPrev','jobNext');jobPage=slice.idx;for(const j of slice.subset){const last=j.runs?.[0];const strip=el('div',null,'runstrip');for(const run of (j.runs||[]).slice(0,15)){const span=el('i',null,'run '+runClass(run.status));span.title=runName(run.status)+' · '+(run.started_local||'Unknown');strip.append(span)}if(!strip.childNodes.length)strip.append(el('span','No history','mini'));const status=el('span',last?runName(last.status):'No history','state '+(last?.status===0?'error':last?.status===1?'healthy':'unknown'));const name=el('span',j.name,'name');name.title=j.name;addRow(body,[name,strip,status,last?.started_local||'—',last?fmt(last.duration_seconds)+' s':'—'])}if(!rows.length)empty(body,5,current.sql_ok!==true&&!lastGoodSql?'SQL Agent history unavailable — not zero jobs':'No matching SQL Agent jobs');$('jobShowing').textContent=current.sql_ok!==true&&!lastGoodSql?'Unavailable':rows.length+' / '+(current.sql_ok===true?current.jobs.length:lastGoodSql.jobs.length)+(current.sql_ok!==true?' · Historical: '+dateStr(lastGoodSql.collected_utc):'')}
+let selectedSqlRun=null;
+function sqlRunKey(job,index,run){return job.name+'\\u0000'+index+'\\u0000'+(run.started_local||'')}
+function sqlRunDetail(job,run,index,stale){
+ const detail=el('div',null,'sql-run-detail'),head=el('div',null,'sql-detail-head');
+ head.append(el('strong',job.name),el('span','Run '+(index+1)+' · '+runName(run.status),'state '+(run.status===0?'error':run.status===1?'healthy':'unknown')));
+ detail.append(head);
+ const fields=el('div',null,'sql-detail-fields');
+ const started=run.started_local||'Not recorded';let ended='Not recorded';
+ if(run.started_local&&Number.isFinite(run.duration_seconds)){
+   const start=new Date(run.started_local.replace(' ','T'));
+   if(Number.isFinite(start.getTime())){const end=new Date(start.getTime()+run.duration_seconds*1000);ended=end.getFullYear()+'-'+String(end.getMonth()+1).padStart(2,'0')+'-'+String(end.getDate()).padStart(2,'0')+' '+String(end.getHours()).padStart(2,'0')+':'+String(end.getMinutes()).padStart(2,'0')+':'+String(end.getSeconds()).padStart(2,'0')}
+ }
+ for(const [label,value] of [['Started (APP100)',started],['Duration',fmt(run.duration_seconds)+' seconds'],['Calculated finish (APP100)',ended],['SQL Agent outcome',runName(run.status)]]){const item=el('div',null,'sql-detail-field');item.append(el('span',label),el('strong',value));fields.append(item)}
+ detail.append(fields);
+ if(stale)detail.append(el('div','Showing last retained SQL Agent history; current SQL reporting is unavailable.','sql-detail-note'));
+ if(Array.isArray(run.steps)&&run.steps.length){
+   const title=el('strong','Recorded job steps','sql-detail-subtitle');detail.append(title);
+   const steps=el('div',null,'sql-detail-steps');
+   for(const step of run.steps){const row=el('div',null,'sql-detail-step');row.append(el('strong','Step '+String(step.step_id??'?')+(step.step_name?' · '+step.step_name:'')),el('span',runName(step.status)),el('span',step.started_local||'Start not retained'),el('span',Number.isFinite(step.duration_seconds)?fmt(step.duration_seconds)+' seconds':'Duration not retained'));if(step.message)row.append(el('p',step.message));steps.append(row)}
+   detail.append(steps);
+ }else{
+   const failure=job.last_failed_step;
+   const latestFailureIndex=(job.runs||[]).findIndex(r=>r.status===0);
+   if(run.status===0&&index===latestFailureIndex&&failure&&typeof failure.step_id==='number'){
+     detail.append(el('strong','Latest recorded failed-step diagnostic','sql-detail-subtitle'));
+     const fields2=el('div',null,'sql-detail-fields');
+     for(const [label,value] of [['Step ID',failure.step_id],['Step started (APP100)',failure.started_local||'Not retained'],['SQL message ID',failure.sql_message_id],['SQL severity',failure.sql_severity],['Failure category',failure.category||'Not classified'],['Quota hint',failure.quota_hint&&failure.quota_hint!=='none'?failure.quota_hint:'Not detected'],['HTTP status',failure.http_status||'Not recorded']]){const item=el('div',null,'sql-detail-field');item.append(el('span',label),el('strong',value));fields2.append(item)}
+     detail.append(fields2,el('div','This is the latest failed-step diagnostic retained for the job. The snapshot does not identify which execution it belongs to.','sql-detail-note'));
+   }else if(run.status===0){
+     detail.append(el('div','The health snapshot does not retain step-by-step failure messages for this execution. Review SQL Agent job history on APP100 for the original step error.','sql-detail-note sql-detail-fail'));
+   }else{
+     detail.append(el('div','Per-step history is not included in the current health snapshot.','sql-detail-note'));
+   }
+ }
+ return detail;
+}
+function renderJobs(){
+ if(!current)return;
+ const stale=current.sql_ok!==true,source=stale?(lastGoodSql?.jobs||[]):current.jobs;
+ const q=$('jobSearch').value.trim().toLowerCase(),flt=$('jobFilter').value;
+ const rows=source.filter(j=>j.name.toLowerCase().includes(q)&&(!flt||(flt==='empty'?!(j.runs||[]).length:flt==='failed'?j.runs?.[0]?.status===0:j.runs?.[0]?.status===1)));
+ const body=$('jobRows');body.replaceChildren();
+ const slice=paginate(rows,jobPage,body,'jobPage','jobPrev','jobNext');jobPage=slice.idx;
+ for(const j of slice.subset){
+  const last=j.runs?.[0],strip=el('div',null,'runstrip');
+  for(const [index,run] of (j.runs||[]).slice(0,15).entries()){
+   const key=sqlRunKey(j,index,run);
+   const button=el('button',null,'run '+runClass(run.status));
+   button.type='button';button.title=runName(run.status)+' · '+(run.started_local||'Unknown')+' · Click for details';
+   button.setAttribute('aria-label',j.name+' · '+runName(run.status)+' · '+(run.started_local||'Unknown')+' · '+fmt(run.duration_seconds)+' seconds');
+   const open=selectedSqlRun===key;button.setAttribute('aria-expanded',String(open));
+   button.addEventListener('click',()=>{selectedSqlRun=selectedSqlRun===key?null:key;renderJobs()});
+   strip.append(button);
+  }
+  if(!strip.childNodes.length)strip.append(el('span','No history','mini'));
+  const status=el('span',last?runName(last.status):'No history','state '+(last?.status===0?'error':last?.status===1?'healthy':'unknown'));
+  const name=el('span',j.name,'name');name.title=j.name;
+  addRow(body,[name,strip,status,last?.started_local||'—',last?fmt(last.duration_seconds)+' s':'—']);
+  const selectedIndex=(j.runs||[]).findIndex((run,index)=>selectedSqlRun===sqlRunKey(j,index,run));
+  if(selectedIndex>=0){
+   const tr=document.createElement('tr');tr.className='sql-detail-row';
+   const cell=document.createElement('td');cell.colSpan=5;
+   cell.append(sqlRunDetail(j,j.runs[selectedIndex],selectedIndex,stale));tr.append(cell);body.append(tr);
+  }
+ }
+ if(!rows.length)empty(body,5,stale&&!lastGoodSql?'SQL Agent history unavailable — not zero jobs':'No matching SQL Agent jobs');
+ $('jobShowing').textContent=stale&&!lastGoodSql?'Unavailable':rows.length+' / '+source.length+(stale?' · Historical: '+dateStr(lastGoodSql.collected_utc):'');
+}
 function renderResponseCharts(){
  if(!current)return;
  const sites=current.sites;
