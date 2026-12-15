@@ -320,12 +320,21 @@ body.render-modal-open{overflow:hidden}
  .mast .brand-copy{min-width:0}
 }
 
-/* Expandable SQL Agent execution details; the existing single-row table layout remains unchanged. */
+/* SQL Agent execution details: a viewport-bounded dialog with an independently scrolling body. */
 #tab-jobs .runstrip .run{border:0;padding:0;cursor:pointer;min-height:17px;appearance:none}
 #tab-jobs .runstrip .run:hover{outline:2px solid #171777;outline-offset:2px}
 #tab-jobs .runstrip .run[aria-expanded="true"]{outline:2px solid #171777;outline-offset:2px}
 #tab-jobs .runstrip .run:focus-visible{outline:3px solid #0808EE;outline-offset:2px}
-#tab-jobs .sql-detail-row td{padding:4px 8px 10px;background:#f5f7fc!important}
+#tab-jobs .sql-run-dialog{box-sizing:border-box;width:min(720px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);margin:auto;padding:0;border:1px solid #dce4f0;border-radius:12px;background:#fff;color:#24304f;overflow:hidden;box-shadow:0 12px 40px #17177733}
+#tab-jobs .sql-run-dialog[open]{display:flex;flex-direction:column}
+#tab-jobs .sql-run-dialog::backdrop{background:rgba(20,30,60,.48)}
+#tab-jobs .sql-dialog-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid #dce4f0;flex:0 0 auto}
+#tab-jobs .sql-dialog-header h2{margin:0;font-size:13px;overflow-wrap:anywhere}
+#tab-jobs .sql-dialog-header .button{flex:0 0 auto;min-height:36px}
+#tab-jobs .sql-dialog-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;white-space:normal;overflow-wrap:anywhere;padding:8px;scrollbar-width:thin}
+#tab-jobs .sql-dialog-scroll:focus-visible{outline:2px solid #0808EE;outline-offset:-2px}
+#tab-jobs .sql-dialog-scroll .sql-run-detail{min-width:0}
+@media(max-height:500px){#tab-jobs .sql-dialog-header{padding:4px 8px}#tab-jobs .sql-dialog-scroll{padding:6px}}
 #tab-jobs .sql-run-detail{border:1px solid #dce4f0;border-radius:8px;padding:10px;background:#fff;color:#24304f;font-size:11px}
 #tab-jobs .sql-detail-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 #tab-jobs .sql-detail-head>strong{font-size:12px;overflow-wrap:anywhere}
@@ -387,8 +396,8 @@ body.render-modal-open{overflow:hidden}
 </div></div><div class="tabpage" id="tab-iis" role="tabpanel"><div class="subnav" role="group" aria-label="Dashboard view"><button type="button" class="sub active" data-view="overview">Overview</button><button type="button" class="sub" data-view="iis">IIS applications</button><button type="button" class="sub" data-view="latency">Response times</button></div><div class="layout">
 <section class="panel wide"><div class="panelhead"><div><h2>IIS application inventory</h2><div class="subtle">All monitored endpoints · historical sparklines are per-app scaled</div></div><div class="controls"><input class="filter search" id="siteSearch" type="search" placeholder="Find application…" aria-label="Search IIS apps"><select class="filter" id="siteState"><option value="">All states</option><option value="healthy">Healthy</option><option value="review">Review</option><option value="slow">Slow</option><option value="error">Error</option></select><select class="filter" id="siteSort"><option value="state">Issues first</option><option value="latency">Slowest first</option><option value="name">Name A–Z</option></select><span class="subtle" id="siteShowing"></span></div></div><div class="tablewrap"><table class="table"><thead><tr><th>Application</th><th>Status</th><th>HTTP</th><th>Latest</th><th>Recent latency</th></tr></thead><tbody id="siteRows"></tbody></table></div><div class="pager"><button type="button" id="sitePrev" class="button">◀ Prev</button><span id="sitePage" aria-live="polite">Page 1</span><button type="button" id="siteNext" class="button">Next ▶</button></div></section>
 </div></div><div class="tabpage" id="tab-jobs" role="tabpanel"><div class="subnav" role="group" aria-label="SQL Jobs view"><button type="button" class="sub" data-view="sql">Outcomes</button><button type="button" class="sub active" data-view="jobs">Execution history</button></div><div class="layout">
-<section class="panel wide"><div class="panelhead"><div><h2>SQL Agent · execution history</h2><div class="subtle">Click an execution bar for details; click again to collapse · up to 15 retained records per job</div></div><div class="controls"><input id="jobSearch" class="filter search" type="search" placeholder="Find SQL job…" aria-label="Search SQL jobs"><select class="filter" id="jobFilter"><option value="">All jobs</option><option value="failed">Failed latest</option><option value="success">Succeeded latest</option><option value="empty">No history</option></select><span class="subtle" id="jobShowing"></span></div></div><div class="tablewrap"><table class="table"><thead><tr><th>SQL Agent job</th><th>Recent runs</th><th>Latest status</th><th>Latest start (APP100)</th><th>Duration</th></tr></thead><tbody id="jobRows"></tbody></table></div><div class="pager"><button type="button" id="jobPrev" class="button">◀ Prev</button><span id="jobPage" aria-live="polite">Page 1</span><button type="button" id="jobNext" class="button">Next ▶</button></div></section>
-</div></div><div class="tabpage" id="tab-workdesk" role="tabpanel"><div class="layout">
+<section class="panel wide"><div class="panelhead"><div><h2>SQL Agent · execution history</h2><div class="subtle">Tap an execution bar for scrollable details · up to 15 retained records per job</div></div><div class="controls"><input id="jobSearch" class="filter search" type="search" placeholder="Find SQL job…" aria-label="Search SQL jobs"><select class="filter" id="jobFilter"><option value="">All jobs</option><option value="failed">Failed latest</option><option value="success">Succeeded latest</option><option value="empty">No history</option></select><span class="subtle" id="jobShowing"></span></div></div><div class="tablewrap"><table class="table"><thead><tr><th>SQL Agent job</th><th>Recent runs</th><th>Latest status</th><th>Latest start (APP100)</th><th>Duration</th></tr></thead><tbody id="jobRows"></tbody></table></div><div class="pager"><button type="button" id="jobPrev" class="button">◀ Prev</button><span id="jobPage" aria-live="polite">Page 1</span><button type="button" id="jobNext" class="button">Next ▶</button></div></section>
+</div><dialog id="sqlRunDialog" class="sql-run-dialog" aria-labelledby="sqlRunDialogTitle"><div class="sql-dialog-header"><h2 id="sqlRunDialogTitle">SQL Agent execution details</h2><button type="button" id="sqlRunClose" class="button" autofocus>Close</button></div><div id="sqlRunScroll" class="sql-dialog-scroll" tabindex="0" role="region" aria-label="Scrollable SQL Agent execution details"></div></dialog></div><div class="tabpage" id="tab-workdesk" role="tabpanel"><div class="layout">
 <section class="panel wide"><div class="panelhead"><div><h2>Development · Triage &amp; Coding</h2><div class="subtle">Authoritative developer attention is per Windows user, independently from My Assignments.</div></div><a class="button" href="https://analytics.camhydro.com/ai_devforge/Development" target="_blank" rel="noopener noreferrer">Open live Development ↗</a></div><div class="info">Developer triage uses live Outlook mail screening and completed-card exclusions; coding uses active AgentJob stages. The APP100 SQL assignment feed below is a different list. Your signed-in Development page is the authoritative attention queue.</div></section>
 <section class="panel wide"><div class="panelhead"><div><h2>My Work · open assignments</h2><div class="subtle">Only Open, In Progress and Blocked EmployeeTask assignments; these are not Development Triage or Coding jobs.</div></div><div style="display:flex;align-items:center;gap:8px"><button type="button" id="workReload" class="button" title="Refresh authorized private Work Desk metadata">↻ Refresh private queue</button><span id="workStatus" class="chip">Private source unavailable</span></div></div><div id="workMessage" class="info">This section reads private EmployeeTask assignment metadata. It does not represent the Development Triage or Coding queues.</div><div id="workTable" class="tablewrap hide"><table class="table"><thead><tr><th>Priority</th><th>Request</th><th>Stage</th><th>Category</th><th>Updated UTC</th></tr></thead><tbody id="workRows"></tbody></table></div></section>
 </div></div>
@@ -604,6 +613,23 @@ function sqlRunDetail(job,run,index,stale){
  }
  return detail;
 }
+function updateSqlRunButtons(){
+ for(const button of $('jobRows').querySelectorAll('button[data-sql-run-key]'))button.setAttribute('aria-expanded',String(selectedSqlRun===button.dataset.sqlRunKey));
+}
+function openSqlRun(job,run,index,stale,key){
+ const dialog=$('sqlRunDialog'),scroll=$('sqlRunScroll');
+ selectedSqlRun=key;scroll.replaceChildren(sqlRunDetail(job,run,index,stale));
+ updateSqlRunButtons();
+ if(!dialog.open)dialog.showModal();
+ scroll.scrollTop=0;
+}
+$('sqlRunClose').addEventListener('click',()=>$('sqlRunDialog').close());
+$('sqlRunDialog').addEventListener('close',()=>{
+ const key=selectedSqlRun;selectedSqlRun=null;updateSqlRunButtons();
+ const trigger=Array.from($('jobRows').querySelectorAll('button[data-sql-run-key]')).find(b=>b.dataset.sqlRunKey===key);
+ if(trigger)trigger.focus({preventScroll:true});
+ $('sqlRunScroll').replaceChildren();
+});
 function renderJobs(){
  if(!current)return;
  const stale=current.sql_ok!==true,source=stale?(lastGoodSql?.jobs||[]):current.jobs;
@@ -618,20 +644,15 @@ function renderJobs(){
    const button=el('button',null,'run '+runClass(run.status));
    button.type='button';button.title=runName(run.status)+' · '+(run.started_local||'Unknown')+' · Click for details';
    button.setAttribute('aria-label',j.name+' · '+runName(run.status)+' · '+(run.started_local||'Unknown')+' · '+fmt(run.duration_seconds)+' seconds');
-   const open=selectedSqlRun===key;button.setAttribute('aria-expanded',String(open));
-   button.addEventListener('click',()=>{selectedSqlRun=selectedSqlRun===key?null:key;renderJobs()});
+   button.dataset.sqlRunKey=key;button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls','sqlRunDialog');
+   button.setAttribute('aria-expanded',String(selectedSqlRun===key));
+   button.addEventListener('click',()=>openSqlRun(j,run,index,stale,key));
    strip.append(button);
   }
   if(!strip.childNodes.length)strip.append(el('span','No history','mini'));
   const status=el('span',last?runName(last.status):'No history','state '+(last?.status===0?'error':last?.status===1?'healthy':'unknown'));
   const name=el('span',j.name,'name');name.title=j.name;
   addRow(body,[name,strip,status,last?.started_local||'—',last?fmt(last.duration_seconds)+' s':'—']);
-  const selectedIndex=(j.runs||[]).findIndex((run,index)=>selectedSqlRun===sqlRunKey(j,index,run));
-  if(selectedIndex>=0){
-   const tr=document.createElement('tr');tr.className='sql-detail-row';
-   const cell=document.createElement('td');cell.colSpan=5;
-   cell.append(sqlRunDetail(j,j.runs[selectedIndex],selectedIndex,stale));tr.append(cell);body.append(tr);
-  }
  }
  if(!rows.length)empty(body,5,stale&&!lastGoodSql?'SQL Agent history unavailable — not zero jobs':'No matching SQL Agent jobs');
  $('jobShowing').textContent=stale&&!lastGoodSql?'Unavailable':rows.length+' / '+source.length+(stale?' · Historical: '+dateStr(lastGoodSql.collected_utc):'');
