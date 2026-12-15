@@ -366,7 +366,7 @@ body.render-modal-open{overflow:hidden}
 </div>
 <div class="shell">
 <div id="pullIndicator" role="status" aria-live="polite" aria-hidden="true">↓ Pull to refresh</div>
-<header class="mast"><div class="brand"><div class="brandmark">◈</div><div class="brand-copy"><div class="eyebrow">Infrastructure intelligence</div><h1>APP100 · Private Operations Command Center</h1><span id="collectionTime" class="collected-at" aria-label="Latest published collection time">Awaiting published snapshot</span></div></div><div class="health-probes" aria-label="30-second infrastructure availability"><span id="liveIis" class="health-probe" data-state="unknown" role="status" tabindex="0" aria-label="IIS: 30-second check unavailable" title="IIS: awaiting fresh 30-second reading"><span class="probe-dot" aria-hidden="true"></span>IIS</span><span id="liveSql" class="health-probe" data-state="unknown" role="status" tabindex="0" aria-label="SQL Server: 30-second check unavailable" title="SQL Server: awaiting fresh 30-second reading"><span class="probe-dot" aria-hidden="true"></span>SQL</span><button type="button" id="healthRefreshCountdown" class="health-refresh-countdown" title="Heartbeat refresh status; tap for details" aria-label="Heartbeat refresh status">--</button></div><div class="toolbar"><nav class="tabnav" role="tablist" aria-label="Operations areas">
+<header class="mast"><div class="brand"><div class="brandmark">◈</div><div class="brand-copy"><div class="eyebrow">Infrastructure intelligence</div><h1>APP100 · Private Operations Command Center</h1><span id="collectionTime" class="collected-at" aria-label="Latest published collection time">Awaiting published snapshot</span></div></div><div class="health-probes" aria-label="Infrastructure and AI availability"><span id="liveIis" class="health-probe" data-state="unknown" role="status" tabindex="0" aria-label="IIS: 30-second check unavailable" title="IIS: awaiting fresh 30-second reading"><span class="probe-dot" aria-hidden="true"></span>IIS</span><span id="liveSql" class="health-probe" data-state="unknown" role="status" tabindex="0" aria-label="SQL Server: 30-second check unavailable" title="SQL Server: awaiting fresh 30-second reading"><span class="probe-dot" aria-hidden="true"></span>SQL</span><button type="button" id="liveAi" class="health-probe" data-state="unknown" aria-label="AI: awaiting verification" aria-haspopup="dialog" title="AI: awaiting verification"><span class="probe-dot" aria-hidden="true"></span>AI</button><button type="button" id="healthRefreshCountdown" class="health-refresh-countdown" title="Heartbeat refresh status; tap for details" aria-label="Heartbeat refresh status">--</button></div><div class="toolbar"><nav class="tabnav" role="tablist" aria-label="Operations areas">
 <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="overview">Dashboard</button>
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="jobs">SQL Jobs</button>
 <button type="button" class="tab" role="tab" aria-selected="false" data-tab="iis">IIS</button>
@@ -435,17 +435,17 @@ body.render-modal-open{overflow:hidden}
 <div class="subtle render-help">Rendering requires Issues: Read/write on the private repository. <button type="button" class="render-access-link" id="renderShowAccess">Change render access</button></div>
 </section></div></div>
 <div class="tabpage" id="tab-intelligence" role="tabpanel"><div class="layout"><section class="panel wide intelligence-panel">
-<div class="panelhead"><div><h2>Operations Intelligence</h2><div class="subtle">Groq · read-only analysis of approved GitHub and APP100 evidence</div></div></div>
-<form id="intelligenceForm" class="intelligence-form">
-<label>Evidence source<select id="intelligenceMode"><option value="overview">Published Health snapshot</option><option value="repository">Approved GitHub repository</option><option value="sql_receipt">Approved SQL Insights result</option></select></label>
-<div id="intelligenceRepoFields" class="intelligence-fields" hidden><label>Repository<input id="intelligenceRepo" maxlength="120" placeholder="sgurovadm/repository" autocomplete="off"></label><label>Approved source path (optional)<input id="intelligencePath" maxlength="220" placeholder="Controllers/HomeController.cs" autocomplete="off"></label></div>
-<div id="intelligenceSqlFields" class="intelligence-fields" hidden><label>Completed SQL request issue #<input id="intelligenceSqlIssue" type="number" min="1" max="2147483647" step="1" inputmode="numeric"></label><button type="button" class="button" id="intelligenceOpenSql">Open SQL Insights</button></div>
-<label>Question<textarea id="intelligenceQuestion" rows="3" maxlength="1200" placeholder="Which jobs are failing and what should I investigate?" required></textarea></label>
-<div class="subtle">Only approved, screened evidence is sent to Groq after confirmation. Never enter passwords, keys, customer information or raw logs. No SQL commands or repairs are executed by AI.</div>
-<div class="intelligence-actions"><button type="submit" class="button primary" id="intelligenceSend">Analyze</button><button type="button" class="button" id="intelligenceSmoke">Test Groq</button><button type="button" class="button" id="intelligenceAccess">Change request access</button></div></form>
-<div class="intelligence-actions"><label class="intelligence-receipt-label">Previous intelligence request #<input id="intelligenceLookup" type="number" min="1" max="2147483647" step="1" inputmode="numeric"></label><button type="button" class="button" id="intelligenceCheck">Check result</button></div>
-<div id="intelligenceOutput" class="intelligence-output" role="status" aria-live="polite">Select evidence and ask a question. Results are saved in the private operations repository.</div>
-</section></div></div></main><div class="footer">Health data is read-only · Private rendering uses APP100 · No deployment</div>
+<div class="panelhead intelligence-head"><div><h2>Operations Intelligence</h2><div class="subtle">Ask Groq about your operations</div></div><button type="button" class="button" id="intelligenceNew">＋ New chat</button></div>
+<div id="intelligenceChat" class="intelligence-chat" role="log" aria-label="AI conversation" aria-live="polite" aria-relevant="additions text">
+<div id="intelligenceEmpty" class="intelligence-empty"><strong>How can I help?</strong><span>Ask a question about your SQL jobs, applications or infrastructure.</span><div class="intelligence-suggestions"><button type="button" class="button" data-ai-prompt="Which scheduled jobs are failing?">Failing jobs</button><button type="button" class="button" data-ai-prompt="Are there any IIS performance problems?">IIS performance</button><button type="button" class="button" data-ai-prompt="Summarize the current operational health.">Health overview</button></div></div>
+</div>
+<details class="intelligence-context" id="intelligenceContext"><summary>Context · <span id="intelligenceContextLabel">Health</span></summary>
+<div class="intelligence-context-body"><label>Source<select id="intelligenceMode"><option value="overview">Health</option><option value="repository">Repository</option><option value="sql_receipt">Selected SQL result</option></select></label>
+<div id="intelligenceRepoFields" class="intelligence-fields" hidden><label>Approved repository<input id="intelligenceRepo" maxlength="120" placeholder="sgurovadm/repository" autocomplete="off"></label><label>Approved file (optional)<input id="intelligencePath" maxlength="220" placeholder="Controllers/HomeController.cs" autocomplete="off"></label></div>
+<div id="intelligenceSqlFields" class="intelligence-fields" hidden><span id="intelligenceSqlSelection" class="subtle">Choose a completed result in SQL Insights.</span><button type="button" class="button" id="intelligenceOpenSql">Open SQL Insights</button></div>
+<button type="button" class="button" id="intelligenceAccess">Configure access</button></div></details>
+<form id="intelligenceForm" class="intelligence-form"><label class="sr-only" for="intelligenceQuestion">Ask a question</label><div class="intelligence-composer"><textarea id="intelligenceQuestion" rows="2" maxlength="1200" placeholder="Ask anything about operations…" required></textarea><button type="submit" class="button primary" id="intelligenceSend" aria-label="Send message">Send ↑</button></div><div class="intelligence-disclaimer">Read-only AI · Verify important conclusions · Do not include sensitive data.</div></form>
+</section></div></div></main><dialog id="aiStatusDialog" aria-labelledby="aiStatusTitle"><div class="ai-status-head"><strong id="aiStatusTitle">AI availability</strong><button type="button" class="button" id="aiStatusClose" autofocus>Close</button></div><p id="aiStatusDetail" role="status"></p><div class="ai-status-actions"><button type="button" class="button primary" id="aiStatusTest">Test connection</button><button type="button" class="button" id="aiStatusAccess">Configure access</button></div><div class="subtle">Tests use a fixed synthetic prompt only. No operational evidence is included.</div></dialog><div class="footer">Health data is read-only · Private rendering uses APP100 · No deployment</div>
 </div>
 <script>
 'use strict';
@@ -778,7 +778,7 @@ async function refresh(silent){
    try{localStorage.removeItem(TOKEN_STORAGE_KEY)}catch(_){}
   }
   document.body.classList.remove('locked');$('authGate').style.display='none';$('authToken').value='';$('authError').textContent='';
-  refreshHeartbeat();
+  refreshHeartbeat();window.healthIntelligence?.refreshStatus();
  }catch(e){
   if(document.body.classList.contains('locked')){$('authError').textContent='Cannot load private data: '+e.message+'. Check token scope, expiry and repository access.';return}
   if(/HTTP 401|HTTP 403|HTTP 404/.test(e.message)){lockDashboard('GitHub denied access ('+e.message+'). Enter a valid read-only token.');return}
@@ -926,19 +926,52 @@ setInterval(updateHeartbeatCountdown,1000);setInterval(displayHeartbeat,5000);di
 @media(max-width:700px){#tab-render .sql-insights-form{grid-template-columns:1fr}#tab-render .sql-insights-form label[for="sqlInsightsQuestion"],#tab-render .sql-insights-period,#tab-render .sql-insights-controls{grid-column:1}}
 </style>
 <script src="./sql-insights.js?v=20261215-ai-receipt1"></script><script src="./private-workdesk.js?v=20261209-distinct-queues1"></script><style>
-#tab-intelligence .intelligence-panel{overflow-y:auto;overscroll-behavior:contain;min-height:0;gap:8px}
-.intelligence-form,.intelligence-fields{display:grid;gap:8px}
-.intelligence-fields[hidden]{display:none}
-.intelligence-form label,.intelligence-receipt-label{display:grid;gap:3px;font-size:11px;font-weight:700;color:#52607a;min-width:0}
-.intelligence-form input,.intelligence-form select,.intelligence-form textarea,.intelligence-receipt-label input{box-sizing:border-box;width:100%;min-width:0;border:1px solid #d8dfeb;border-radius:7px;background:white;color:#24304f;padding:8px;font:inherit}
-.intelligence-form textarea{resize:vertical;min-height:64px}
-.intelligence-actions{display:flex;align-items:flex-end;gap:7px;flex-wrap:wrap}
-.intelligence-actions .button{min-height:34px}
-.intelligence-receipt-label{flex:1 1 130px}
-.intelligence-output{border:1px solid #dce4f0;border-radius:8px;background:#f7f9fd;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.55;color:#24304f}
-.intelligence-output strong,.intelligence-output span,.intelligence-output a{display:block}
-.intelligence-output .ai-evidence{font-size:10px;color:#65728b;margin-top:7px}
+#tab-intelligence .intelligence-panel{display:flex;flex-direction:column;overflow:hidden;min-height:0;gap:8px;padding:10px}
+.intelligence-head{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:4px;border-bottom:1px solid #edf0f6}
+.intelligence-chat{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:12px;padding:6px 5px;scrollbar-width:thin}
+.intelligence-empty{margin:auto;text-align:center;color:#68758b;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px;font-size:12px}
+.intelligence-empty>strong{font-size:18px;color:#171777}
+.intelligence-suggestions{display:flex;justify-content:center;flex-wrap:wrap;gap:5px}
+.intelligence-suggestions .button{font-size:11px;border-radius:16px;padding:6px 10px}
+.intelligence-turn{display:flex;flex-direction:column;align-items:flex-start;gap:5px;flex:0 0 auto;min-width:0}
+.intelligence-turn.user{align-items:flex-end}
+.intelligence-author{font-size:10px;font-weight:750;letter-spacing:.015em;color:#718098;padding:0 3px}
+.intelligence-bubble{max-width:94%;min-width:0;box-sizing:border-box;padding:10px 13px;border-radius:11px;border:1px solid #e0e6f1;background:#fff;color:#24304f;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.intelligence-turn.user .intelligence-bubble{max-width:85%;background:#edf1ff;border-color:#d9e2ff;border-bottom-right-radius:3px;white-space:pre-wrap}
+.intelligence-turn.assistant .intelligence-bubble{border-bottom-left-radius:3px}
+.intelligence-bubble p,.intelligence-output p{margin:0 0 8px}
+.intelligence-bubble p:last-child,.intelligence-output p:last-child{margin-bottom:0}
+.intelligence-bubble ul,.intelligence-bubble ol,.intelligence-output ul,.intelligence-output ol{margin:5px 0 9px;padding-left:21px}
+.intelligence-bubble li,.intelligence-output li{margin:2px 0 4px}
+.intelligence-bubble h3,.intelligence-output h3{font-size:13px;line-height:1.4;margin:8px 0 4px}
+.intelligence-bubble h3:first-child,.intelligence-output h3:first-child{margin-top:0}
+.intelligence-bubble code,.intelligence-output code{font-family:Consolas,monospace;font-size:.92em;background:#f0f2f7;border-radius:4px;padding:1px 3px;overflow-wrap:anywhere}
+.intelligence-bubble pre,.intelligence-output pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f0f2f7;border-radius:6px;padding:8px;margin:7px 0;font-size:11px}
+.intelligence-bubble pre code,.intelligence-output pre code{padding:0;background:none}
+.intelligence-pending{display:flex;align-items:center;gap:7px;color:#718098}
+.ai-thinking{width:6px;height:6px;border-radius:50%;background:#4F63F7;animation:ai-pulse 1s ease-in-out infinite alternate}
+.ai-thinking:nth-child(2){animation-delay:.15s}.ai-thinking:nth-child(3){animation-delay:.3s}
+@keyframes ai-pulse{from{opacity:.25;transform:translateY(0)}to{opacity:1;transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){.ai-thinking{animation:none}}
+.intelligence-context{flex:0 0 auto;border:1px solid #e1e7f2;border-radius:7px;padding:5px 8px;font-size:11px;color:#647187}
+.intelligence-context summary{cursor:pointer;font-weight:650;user-select:none}
+.intelligence-context-body{display:grid;grid-template-columns:1fr auto;align-items:end;gap:7px;margin-top:7px;max-height:min(24vh,180px);overflow:auto}
+.intelligence-fields{display:grid;gap:6px;grid-column:1/-1}.intelligence-fields[hidden]{display:none}
+.intelligence-context label{display:grid;gap:3px;min-width:0}
+.intelligence-context input,.intelligence-context select{box-sizing:border-box;width:100%;min-width:0;border:1px solid #d8dfeb;border-radius:6px;padding:6px;background:#fff;color:#24304f;font:inherit}
+.intelligence-form{flex:0 0 auto;display:flex;flex-direction:column;gap:4px}
+.intelligence-composer{display:flex;align-items:flex-end;gap:7px;border:1px solid #cdd8ed;border-radius:10px;background:white;padding:6px}
+.intelligence-composer:focus-within{border-color:#4F63F7;box-shadow:0 0 0 2px #4F63F718}
+.intelligence-composer textarea{flex:1;min-width:0;min-height:38px;max-height:100px;resize:none;border:0;padding:5px;outline:none;background:transparent;color:#24304f;font:inherit;font-size:14px;line-height:1.4}
+.intelligence-composer .button{flex:0 0 auto;min-height:36px}
+.intelligence-disclaimer{font-size:9px;color:#718098;text-align:center;line-height:1.3}
+.intelligence-output{font-size:12px;line-height:1.55;color:#24304f;overflow-wrap:anywhere}
 .ai-failure-panel{width:100%;min-width:0;display:grid;gap:5px;padding:7px;border:1px solid #dce4f0;border-radius:8px;background:#f5f7fc;box-sizing:border-box;margin:6px 0}
-.ai-failure-panel .intelligence-output{border:0;padding:5px;background:white}
-@media(max-width:850px){.mast .tab{font-size:clamp(8px,1.9vw,10px)}#tab-intelligence .intelligence-panel{padding:8px}.intelligence-form textarea,.intelligence-form input,.intelligence-receipt-label input{font-size:16px}}
-</style><script src="./intelligence.js?v=20261215-groq2"></script></body></html>
+.ai-failure-panel .intelligence-output{padding:6px;background:white;border-radius:6px}
+#aiStatusDialog{box-sizing:border-box;width:min(410px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:13px;border:1px solid #dce4f0;border-radius:12px;color:#24304f;background:white}
+#aiStatusDialog::backdrop{background:#17177755}
+.ai-status-head,.ai-status-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#aiStatusDetail{font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-status-actions{margin:10px 0 7px;justify-content:flex-start}
+@media(max-width:850px){.mast .tab{font-size:clamp(8px,1.9vw,10px)}.health-probes{gap:3px}.health-probe{padding:4px 5px;gap:3px}#tab-intelligence .intelligence-panel{padding:7px;gap:6px}.intelligence-bubble{font-size:13px;max-width:100%;padding:8px 10px}.intelligence-composer textarea,.intelligence-context input{font-size:16px}.intelligence-chat{gap:8px;padding:4px 1px}}
+</style><script src="./intelligence.js?v=20261215-chat3"></script></body></html>
