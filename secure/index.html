@@ -442,7 +442,7 @@ body.render-modal-open{overflow:hidden}
 <div id="intelligenceSqlFields" class="intelligence-fields" hidden><label>Completed SQL request issue #<input id="intelligenceSqlIssue" type="number" min="1" max="2147483647" step="1" inputmode="numeric"></label><button type="button" class="button" id="intelligenceOpenSql">Open SQL Insights</button></div>
 <label>Question<textarea id="intelligenceQuestion" rows="3" maxlength="1200" placeholder="Which jobs are failing and what should I investigate?" required></textarea></label>
 <div class="subtle">Only approved, screened evidence is sent to Groq after confirmation. Never enter passwords, keys, customer information or raw logs. No SQL commands or repairs are executed by AI.</div>
-<div class="intelligence-actions"><button type="submit" class="button primary" id="intelligenceSend">Analyze</button><button type="button" class="button" id="intelligenceAccess">Change request access</button></div></form>
+<div class="intelligence-actions"><button type="submit" class="button primary" id="intelligenceSend">Analyze</button><button type="button" class="button" id="intelligenceSmoke">Test Groq</button><button type="button" class="button" id="intelligenceAccess">Change request access</button></div></form>
 <div class="intelligence-actions"><label class="intelligence-receipt-label">Previous intelligence request #<input id="intelligenceLookup" type="number" min="1" max="2147483647" step="1" inputmode="numeric"></label><button type="button" class="button" id="intelligenceCheck">Check result</button></div>
 <div id="intelligenceOutput" class="intelligence-output" role="status" aria-live="polite">Select evidence and ask a question. Results are saved in the private operations repository.</div>
 </section></div></div></main><div class="footer">Health data is read-only · Private rendering uses APP100 · No deployment</div>
@@ -941,4 +941,4 @@ setInterval(updateHeartbeatCountdown,1000);setInterval(displayHeartbeat,5000);di
 .ai-failure-panel{width:100%;min-width:0;display:grid;gap:5px;padding:7px;border:1px solid #dce4f0;border-radius:8px;background:#f5f7fc;box-sizing:border-box;margin:6px 0}
 .ai-failure-panel .intelligence-output{border:0;padding:5px;background:white}
 @media(max-width:850px){.mast .tab{font-size:clamp(8px,1.9vw,10px)}#tab-intelligence .intelligence-panel{padding:8px}.intelligence-form textarea,.intelligence-form input,.intelligence-receipt-label input{font-size:16px}}
-</style><script src="./intelligence.js?v=20261215-groq1"></script></body></html>
+</style><script src="./intelligence.js?v=20261215-groq2"></script></body></html>

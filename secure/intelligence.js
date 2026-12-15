@@ -38,7 +38,8 @@ function renderReceipt(out,n,req,r){
   if(!src||typeof r.model!=='string'||
      ((req.mode==='overview'||req.mode==='failure')&&(src.kind!=='health_snapshot'||src.blob!==req.source_blob))||
      (req.mode==='repository'&&(src.kind!=='repository'||src.repo!==req.repository))||
-     (req.mode==='sql_receipt'&&(src.kind!=='sql_receipt'||src.issue!==req.sql_issue)))
+     (req.mode==='sql_receipt'&&(src.kind!=='sql_receipt'||src.issue!==req.sql_issue))||
+     (req.mode==='smoke'&&src.kind!=='synthetic'))
     throw Error('Response does not match the selected evidence.');
  }
  out.replaceChildren(node('strong',r.status==='succeeded'?'Groq analysis · advisory, verify against evidence':'Analysis unavailable'),node('span',r.answer));
@@ -80,7 +81,7 @@ async function poll(n,req,out,valid,attempts=1){
 }
 async function submitRequest(req,out,valid,onIssue){
  canUse();
- if(!window.confirm('Send this question and its approved screened evidence to Groq Cloud for read-only analysis? Do not send sensitive or customer data.'))return false;
+ if(!window.confirm(req.mode==='smoke'?'Send a fixed synthetic test prompt to Groq Cloud? No operational evidence is included.':'Send this question and its approved screened evidence to Groq Cloud for read-only analysis? Do not send sensitive or customer data.'))return false;
  status(out,'Submitting authorized intelligence request…');
  const issue=await github('/issues','POST',{title:TITLE,body:JSON.stringify(req)});
  if(!Number.isSafeInteger(issue.number)||issue.number<1||issue.user?.id!==OWNER)
@@ -114,20 +115,30 @@ async function generalSubmit(e){
  e.preventDefault();if(busy)return;
  const out=$('intelligenceOutput'),generation=++epoch;
  try{
-  const req=generalRequest();busy=true;$('intelligenceSend').disabled=true;$('intelligenceCheck').disabled=true;
+  const req=generalRequest();busy=true;$('intelligenceSend').disabled=true;$('intelligenceCheck').disabled=true;$('intelligenceSmoke').disabled=true;
   await submitRequest(req,out,()=>epoch===generation,n=>$('intelligenceLookup').value=String(n));
  }catch(e){if(epoch===generation)error(out,e)}
- finally{if(epoch===generation){busy=false;$('intelligenceSend').disabled=false;$('intelligenceCheck').disabled=false}}
+ finally{if(epoch===generation){busy=false;$('intelligenceSend').disabled=false;$('intelligenceCheck').disabled=false;$('intelligenceSmoke').disabled=false}}
+}
+async function smoke(){
+ if(busy)return;
+ const out=$('intelligenceOutput'),generation=++epoch;
+ try{
+  const req=makeRequest('smoke','Test Groq connection with synthetic data only.');
+  busy=true;$('intelligenceSend').disabled=true;$('intelligenceCheck').disabled=true;$('intelligenceSmoke').disabled=true;
+  await submitRequest(req,out,()=>epoch===generation,n=>$('intelligenceLookup').value=String(n));
+ }catch(e){if(epoch===generation)error(out,e)}
+ finally{if(epoch===generation){busy=false;$('intelligenceSend').disabled=false;$('intelligenceCheck').disabled=false;$('intelligenceSmoke').disabled=false}}
 }
 async function lookup(){
  if(busy)return;
  const n=Number($('intelligenceLookup').value),out=$('intelligenceOutput'),generation=++epoch;
  try{
-  busy=true;$('intelligenceSend').disabled=true;$('intelligenceCheck').disabled=true;
+  busy=true;$('intelligenceSend').disabled=true;$('intelligenceCheck').disabled=true;$('intelligenceSmoke').disabled=true;
   const req=await readIssue(n);
   await poll(n,req,out,()=>epoch===generation,1);
  }catch(e){if(epoch===generation)error(out,e)}
- finally{if(epoch===generation){busy=false;$('intelligenceSend').disabled=false;$('intelligenceCheck').disabled=false}}
+ finally{if(epoch===generation){busy=false;$('intelligenceSend').disabled=false;$('intelligenceCheck').disabled=false;$('intelligenceSmoke').disabled=false}}
 }
 function failurePanel(job,run,stepIndex,blob){
  const wrap=node('div',undefined,'ai-failure-panel'),out=node('div',undefined,'intelligence-output');
@@ -173,7 +184,7 @@ function attachSqlReceipt(out,n){
 }
 function clear(){
  epoch++;busy=false;pointers.clear();
- $('intelligenceSend').disabled=false;$('intelligenceCheck').disabled=false;
+ $('intelligenceSend').disabled=false;$('intelligenceCheck').disabled=false;$('intelligenceSmoke').disabled=false;
  for(const id of ['intelligenceQuestion','intelligenceLookup','intelligenceRepo','intelligencePath','intelligenceSqlIssue'])$(id).value='';
  status($('intelligenceOutput'),'Unlock Health to analyze approved evidence.');
  if($('sqlRunDialog').open)$('sqlRunDialog').close();
@@ -181,6 +192,7 @@ function clear(){
 $('intelligenceMode').addEventListener('change',fields);
 $('intelligenceForm').addEventListener('submit',generalSubmit);
 $('intelligenceCheck').addEventListener('click',lookup);
+$('intelligenceSmoke').addEventListener('click',smoke);
 $('intelligenceAccess').addEventListener('click',requestAccess);
 $('intelligenceOpenSql').addEventListener('click',()=>{activateTab('render');$('renderSqlQuickButton').click()});
 window.healthIntelligence={failurePanel,attachSqlReceipt,clear};
