@@ -439,6 +439,7 @@ body.render-modal-open{overflow:hidden}
 <div id="intelligenceChat" class="intelligence-chat" role="log" aria-label="AI conversation" aria-live="polite" aria-relevant="additions text">
 <div id="intelligenceEmpty" class="intelligence-empty"><strong>How can I help?</strong><span>Ask a question about your SQL jobs, applications or infrastructure.</span><div class="intelligence-suggestions"><button type="button" class="button" data-ai-prompt="Which scheduled jobs are failing?">Failing jobs</button><button type="button" class="button" data-ai-prompt="Are there any IIS performance problems?">IIS performance</button><button type="button" class="button" data-ai-prompt="Summarize the current operational health.">Health overview</button></div></div>
 </div>
+<div class="intelligence-log-controls"><label for="intelligenceLogMode">Log analysis</label><select id="intelligenceLogMode"><option value="deterministic" selected>Local scan</option><option value="fast">Fast excerpt</option></select><span class="subtle">Gemma off</span></div>
 <details class="intelligence-context" id="intelligenceContext"><summary>Context · <span id="intelligenceContextLabel">Health</span></summary>
 <div class="intelligence-context-body"><label>Source<select id="intelligenceMode"><option value="overview">Health</option><option value="repository">Repository</option><option value="sql_receipt">Selected SQL result</option></select></label>
 <div id="intelligenceRepoFields" class="intelligence-fields" hidden><label>Approved repository<input id="intelligenceRepo" maxlength="120" placeholder="sgurovadm/repository" autocomplete="off"></label><label>Approved file (optional)<input id="intelligencePath" maxlength="220" placeholder="Controllers/HomeController.cs" autocomplete="off"></label></div>
@@ -954,6 +955,11 @@ setInterval(updateHeartbeatCountdown,1000);setInterval(displayHeartbeat,5000);di
 .ai-thinking:nth-child(2){animation-delay:.15s}.ai-thinking:nth-child(3){animation-delay:.3s}
 @keyframes ai-pulse{from{opacity:.25;transform:translateY(0)}to{opacity:1;transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.ai-thinking{animation:none}}
+.intelligence-log-controls{display:flex;align-items:center;gap:7px;flex:0 0 auto;font-size:11px;color:#647187}
+.intelligence-log-controls select,.ai-failure-panel select{min-width:0;border:1px solid #d8dfeb;border-radius:6px;background:white;color:#24304f;padding:4px 7px;font:inherit}
+.intelligence-log-controls label{font-weight:650}
+.ai-failure-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.intelligence-provenance{font-size:10px;color:#718098;line-height:1.35;margin-top:6px;border-top:1px solid #edf0f6;padding-top:5px}
 .intelligence-context{flex:0 0 auto;border:1px solid #e1e7f2;border-radius:7px;padding:5px 8px;font-size:11px;color:#647187}
 .intelligence-context summary{cursor:pointer;font-weight:650;user-select:none}
 .intelligence-context-body{display:grid;grid-template-columns:1fr auto;align-items:end;gap:7px;margin-top:7px;max-height:min(24vh,180px);overflow:auto}
@@ -975,4 +981,4 @@ setInterval(updateHeartbeatCountdown,1000);setInterval(displayHeartbeat,5000);di
 #aiStatusDetail{font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .ai-status-actions{margin:10px 0 7px;justify-content:flex-start}
 @media(max-width:850px){.mast .tab{font-size:clamp(8px,1.9vw,10px)}.health-probes{gap:3px}.health-probe{padding:4px 5px;gap:3px}#tab-intelligence .intelligence-panel{padding:7px;gap:6px}.intelligence-bubble{font-size:13px;max-width:100%;padding:8px 10px}.intelligence-composer textarea,.intelligence-context input{font-size:16px}.intelligence-chat{gap:8px;padding:4px 1px}}
-</style><script src="./intelligence.js?v=20261215-chat4"></script></body></html>
+</style><script src="./intelligence.js?v=20261215-localscan1"></script></body></html>

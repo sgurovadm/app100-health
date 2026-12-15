@@ -7,6 +7,11 @@ const STATUS_ISSUE=1066,STATUS_TITLE='APP100 AI availability (private status)',F
 const pointers=new Map();
 let epoch=0,authEpoch=0,busy=false,smokeBusy=false,history=[],historyContext='',selectedSqlIssue=null;
 let aiStatus=null,statusReadError='',statusPending=false,lastAutoProbeAttempt=0;
+const LOG_MODE_KEY='app100-private-health:log-mode:v1';
+let preferredLogMode='deterministic';
+try{if(localStorage.getItem(LOG_MODE_KEY)==='fast')preferredLogMode='fast'}catch(_){}
+function setLogMode(value){preferredLogMode=value==='fast'?'fast':'deterministic';$('intelligenceLogMode').value=preferredLogMode;try{localStorage.setItem(LOG_MODE_KEY,preferredLogMode)}catch(_){}}
+function logModeSelect(){const select=node('select');select.setAttribute('aria-label','Failure log analysis mode');for(const [value,label] of [['deterministic','Local scan'],['fast','Fast excerpt']]){const option=node('option',label);option.value=value;select.append(option)}select.value=preferredLogMode;return select;}
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const node=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x};
 function isUnlocked(){return !document.body.classList.contains('locked')&&Boolean(authToken)}
@@ -113,7 +118,21 @@ function validateReceipt(req,r){
  return r;
 }
 function displayReceipt(out,r){
- if(r.status==='succeeded')formatAnswer(out,r.answer);
+ if(r.status==='succeeded'){
+  formatAnswer(out,r.answer);
+  const src=r.source||{};
+  let note='';
+  if(src.diagnostic_mode==='fast')note='Fast excerpt · retained SQL Agent messages only';
+  else if(src.diagnostic_mode==='fast_fallback'){
+   const reasons={no_mapped_execution:'No enrolled log for the selected execution',runner_timeout:'Local scan did not return in time',receipt_unavailable:'Local evidence unavailable',invalid_receipt:'Local result could not be verified',evidence_budget:'Local evidence exceeds the size limit'};
+   note=(reasons[src.local_scan_status]||'Local evidence unavailable')+' · Fast excerpt used';
+  }else if(src.diagnostic_mode==='deterministic'){
+   const count=Number.isInteger(src.local_scan_count)&&src.local_scan_count>=0&&src.local_scan_count<=6?src.local_scan_count:0;
+   const matches=Number.isInteger(src.local_scan_matches)&&src.local_scan_matches>=0&&src.local_scan_matches<=count?src.local_scan_matches:0;
+   note='Local scan · '+matches+' of '+count+' mapped execution steps with culprit signatures · Gemma off';
+  }
+  if(note)out.append(node('div',note,'intelligence-provenance'));
+ }
  else{
   const a=r.answer;
   const readable=/^(Operational evidence export is disabled|Repository is not enrolled|Approved source|Source file is not enrolled|External SQL summary|SQL export requires|Question may contain|Groq returned HTTP|Groq did not return|GROQ_API_KEY|Groq model|No unique verified SQL|Selected failed|Failed execution|Job missing|This snapshot|Source excerpt withheld)/.test(a);
@@ -127,7 +146,7 @@ function makeRequest(mode,question,opts={}){
  return {schema:1,id:crypto.randomUUID(),action:'intelligence.analyze',
    expires_utc:new Date(Date.now()+15*60000).toISOString(),mode,question:q,
    source_blob:opts.blob??null,subject:opts.subject??null,repository:opts.repo??null,
-   source_path:opts.path??null,sql_issue:opts.sqlIssue??null,...(opts.history?.length?{history:opts.history}:{})};
+   source_path:opts.path??null,sql_issue:opts.sqlIssue??null,...(opts.history?.length?{history:opts.history}:{}),...((mode==='overview'||mode==='failure')?{log_mode:opts.logMode??preferredLogMode}:{})};
 }
 async function poll(n,req,valid,attempts=45){
  for(let i=0;i<attempts;i++){
@@ -171,7 +190,7 @@ function generalRequest(){
  let opts={},key=mode;
  if(mode==='overview'){
   if(!currentHealthBlob)throw Error('No verified Health snapshot is loaded.');
-  opts.blob=currentHealthBlob;
+  opts.blob=currentHealthBlob;opts.logMode=preferredLogMode;key=JSON.stringify([mode,preferredLogMode]);
  }else if(mode==='repository'){
   const repo=$('intelligenceRepo').value.trim(),path=$('intelligencePath').value.trim();
   if(!/^sgurovadm\/[A-Za-z0-9_.-]{1,100}$/.test(repo))throw Error('Enter an approved sgurovadm repository.');
@@ -184,7 +203,7 @@ function generalRequest(){
  opts.history=history.slice(-2);
  return {req:makeRequest(mode,q,opts),key};
 }
-function setBusy(on){busy=on;$('intelligenceSend').disabled=on;$('intelligenceNew').disabled=on}
+function setBusy(on){busy=on;$('intelligenceSend').disabled=on;$('intelligenceNew').disabled=on;$('intelligenceLogMode').disabled=on}
 async function generalSubmit(e){
  e.preventDefault();if(busy)return;
  let req,key,out,n=null,generation=epoch;
@@ -208,24 +227,25 @@ async function generalSubmit(e){
 function failurePanel(job,run,stepIndex,blob){
  const wrap=node('div',undefined,'ai-failure-panel'),out=node('div',undefined,'intelligence-output');
  const btn=node('button',stepIndex===null?'Analyze failed execution':'Analyze failed step','button');
- btn.type='button';wrap.append(btn,out);
+ btn.type='button';const controls=node('div',undefined,'ai-failure-controls'),select=logModeSelect();controls.append(btn,select);wrap.append(controls,out);
  if(!blob||typeof run.started_local!=='string'||!Number.isSafeInteger(run.duration_seconds)){
   btn.disabled=true;status(out,'Exact retained execution evidence unavailable.');return wrap;
  }
  const subject={job:job.name,started_local:run.started_local,duration_seconds:run.duration_seconds,step_index:stepIndex};
- const key=JSON.stringify([blob,subject]);
- status(out,'Send approved execution evidence to Groq for a concise, read-only explanation.');
+ const cacheKey=()=>JSON.stringify([blob,subject,select.value]);
+ const initial=()=>status(out,select.value==='deterministic'?'Scan enrolled local logs for culprit signatures, then analyze with Groq. Gemma is off.':'Analyze the retained 900-character excerpts with Groq.');
+ initial();
  let working=false;
  const session=authEpoch,valid=()=>wrap.isConnected&&isUnlocked()&&authEpoch===session;
  async function checkOrSubmit(auto){
   if(working||!valid())return;
-  let p=pointers.get(key);if(auto&&!p)return;
-  working=true;btn.disabled=true;
+  const key=cacheKey();let p=pointers.get(key);if(auto&&!p)return;
+  working=true;btn.disabled=true;select.disabled=true;
   try{
    let r;
    if(p){pending(out);r=await poll(p.number,p.req,valid,auto?1:45)}
    else{
-    const req=makeRequest('failure',stepIndex===null?'Explain the selected failed execution in a few sentences. Distinguish confirmed evidence from hypotheses.':'Explain the selected failed SQL Agent step in a few sentences. Distinguish confirmed evidence from hypotheses.',{blob,subject});
+    const req=makeRequest('failure',stepIndex===null?'Explain the selected failed execution in a few sentences. Distinguish confirmed evidence from hypotheses.':'Explain the selected failed SQL Agent step in a few sentences. Distinguish confirmed evidence from hypotheses.',{blob,subject,logMode:select.value});
     pending(out);
     r=await submit(req,valid,n=>{if(authEpoch===session){p={number:n,req};pointers.set(key,p)}});
    }
@@ -233,10 +253,11 @@ function failurePanel(job,run,stepIndex,blob){
    if(r){displayReceipt(out,r);btn.textContent='Show saved analysis'}
    else if(p){status(out,'Still waiting for the analysis.');btn.textContent='Check again'}
   }catch(e){if(valid())showError(out,e)}
-  finally{working=false;btn.disabled=false}
+  finally{working=false;btn.disabled=false;select.disabled=false}
  }
  btn.addEventListener('click',()=>checkOrSubmit(false));
- if(pointers.has(key)){btn.textContent='Show saved analysis';queueMicrotask(()=>checkOrSubmit(true))}
+ select.addEventListener('change',()=>{setLogMode(select.value);btn.textContent=stepIndex===null?'Analyze failed execution':'Analyze failed step';initial();if(pointers.has(cacheKey())){btn.textContent='Show saved analysis';void checkOrSubmit(true)}});
+ if(pointers.has(cacheKey())){btn.textContent='Show saved analysis';queueMicrotask(()=>checkOrSubmit(true))}
  return wrap;
 }
 function attachSqlReceipt(out,n){
@@ -312,6 +333,8 @@ function clear(){
  aiStatus=null;statusReadError='';drawStatus();if($('sqlRunDialog').open)$('sqlRunDialog').close();if($('aiStatusDialog').open)$('aiStatusDialog').close();
 }
 $('intelligenceMode').addEventListener('change',fields);
+$('intelligenceLogMode').value=preferredLogMode;
+$('intelligenceLogMode').addEventListener('change',()=>setLogMode($('intelligenceLogMode').value));
 $('intelligenceForm').addEventListener('submit',generalSubmit);
 $('intelligenceNew').addEventListener('click',newChat);
 $('intelligenceAccess').addEventListener('click',requestAccess);
