@@ -283,7 +283,7 @@ function drawStatus(){
  const pill=$('liveAi');if(!pill)return;
  const at=aiStatus?Date.parse(aiStatus.checked_utc):NaN,age=Date.now()-at;
  const fresh=Number.isFinite(at)&&age>=-5000&&age<=FRESH_MS;
- const state=fresh&&!statusReadError&&isUnlocked()&&['healthy','error'].includes(aiStatus.state)?aiStatus.state:'unknown';
+ const state=!isUnlocked()||!aiStatus||aiStatus.state==='unknown'?'unknown':!fresh||statusReadError||aiStatus.state==='degraded'?'slow':aiStatus.state;
  pill.dataset.state=state;
  const time=Number.isFinite(at)?' · '+Math.max(0,Math.floor(age/60000))+' min ago':'';
  let text=aiStatus?aiStatus.reason+time:'Awaiting a verified Groq check.';
@@ -293,7 +293,7 @@ function drawStatus(){
  pill.title='AI: '+text;pill.setAttribute('aria-label','AI: '+text);
  if(!smokeBusy)$('aiStatusDetail').textContent=text;
 }
-async function refreshStatus(probeIfStale=false){
+async function refreshStatus(){
  if(!isUnlocked()||document.hidden||statusPending){drawStatus();return}
  statusPending=true;const generation=authEpoch;
  try{
@@ -303,7 +303,7 @@ async function refreshStatus(probeIfStale=false){
   const m=/^\s*\x60\x60\x60json\s*\n([\s\S]*?)\n\x60\x60\x60\s*$/.exec(issue.body);
   if(!m)throw Error('Invalid AI status');
   const data=JSON.parse(m[1]);
-  if(data.schema!==1||!['unknown','healthy','error'].includes(data.state)||typeof data.reason!=='string'||data.reason.length>160||
+  if(data.schema!==1||!['unknown','healthy','error','degraded'].includes(data.state)||typeof data.reason!=='string'||data.reason.length>160||
      (data.state!=='unknown'&&(!Number.isFinite(Date.parse(data.checked_utc))))||
      (data.model!==null&&(typeof data.model!=='string'||!/^[A-Za-z0-9_./-]{1,120}$/.test(data.model))))throw Error('Invalid AI status');
   aiStatus=data;statusReadError='';
@@ -312,14 +312,7 @@ async function refreshStatus(probeIfStale=false){
   statusPending=false;
   if(generation===authEpoch){
    drawStatus();
-   const at=aiStatus?Date.parse(aiStatus.checked_utc):NaN;
-   const stale=!Number.isFinite(at)||Date.now()-at>FRESH_MS||Date.now()-at< -5000;
-   // Only an app-open/resume/AI-tab event can initiate a stale synthetic check.
-   // The 30-second status reader never starts hosted inference by itself.
-   if(probeIfStale&&stale&&!statusReadError&&!busy&&!smokeBusy&&isUnlocked()&&!document.hidden&&
-      typeof renderAccessToken==='string'&&renderAccessToken&&Date.now()-lastAutoProbeAttempt>=FRESH_MS){
-    lastAutoProbeAttempt=Date.now();void smoke();
-   }
+
   }
  }
 }
@@ -356,10 +349,10 @@ $('liveAi').addEventListener('click',()=>{drawStatus();if(!$('aiStatusDialog').o
 $('aiStatusClose').addEventListener('click',()=>$('aiStatusDialog').close());
 $('aiStatusTest').addEventListener('click',smoke);
 $('aiStatusAccess').addEventListener('click',requestAccess);
-document.addEventListener('app100:tab',e=>{if(e.detail==='intelligence')refreshStatus(true)});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStatus(true)});
-window.addEventListener('pageshow',()=>refreshStatus(true));
+document.addEventListener('app100:tab',e=>{if(e.detail==='intelligence')refreshStatus()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStatus()});
+window.addEventListener('pageshow',()=>refreshStatus());
 setInterval(()=>refreshStatus(false),30000);setInterval(drawStatus,5000);
 window.healthIntelligence={failurePanel,attachSqlReceipt,clear,refreshStatus};
-fields();drawStatus();refreshStatus(true);
+fields();drawStatus();refreshStatus();
 })();
