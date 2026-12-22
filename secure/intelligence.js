@@ -3,10 +3,10 @@
 'use strict';
 const $=id=>document.getElementById(id), REPO='https://api.github.com/repos/sgurovadm/app100_operations';
 const TITLE='APP100 Intelligence: analyze',PREFIX='APP100_INTELLIGENCE_RESULT ',OWNER=151190750;
-const STATUS_ISSUE=1066,STATUS_TITLE='APP100 AI availability (private status)',FRESH_MS=15*60*1000;
+const STATUS_ISSUE=1066,STATUS_TITLE='APP100 AI availability (private status)',FRESH_MS=25*60*1000;
 const pointers=new Map();
 let epoch=0,authEpoch=0,busy=false,smokeBusy=false,history=[],historyContext='',selectedSqlIssue=null;
-let aiStatus=null,statusReadError='',statusPending=false,lastAutoProbeAttempt=0;
+let aiStatus=null,statusReadError='',statusPending=false;
 const LOG_MODE_KEY='app100-private-health:log-mode:v1';
 let preferredLogMode='deterministic';
 try{if(localStorage.getItem(LOG_MODE_KEY)==='fast')preferredLogMode='fast'}catch(_){}
@@ -312,13 +312,12 @@ async function refreshStatus(){
   statusPending=false;
   if(generation===authEpoch){
    drawStatus();
-
   }
  }
 }
 async function smoke(){
  if(smokeBusy||!isUnlocked())return;
- smokeBusy=true;lastAutoProbeAttempt=Date.now();const generation=authEpoch,btn=$('aiStatusTest');btn.disabled=true;
+ smokeBusy=true;const generation=authEpoch,btn=$('aiStatusTest');btn.disabled=true;
  const valid=()=>generation===authEpoch&&isUnlocked();
  try{
   $('aiStatusDetail').textContent='Testing Groq connection…';
@@ -352,7 +351,7 @@ $('aiStatusAccess').addEventListener('click',requestAccess);
 document.addEventListener('app100:tab',e=>{if(e.detail==='intelligence')refreshStatus()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStatus()});
 window.addEventListener('pageshow',()=>refreshStatus());
-setInterval(()=>refreshStatus(false),30000);setInterval(drawStatus,5000);
+setInterval(refreshStatus,30000);setInterval(drawStatus,5000);
 window.healthIntelligence={failurePanel,attachSqlReceipt,clear,refreshStatus};
 fields();drawStatus();refreshStatus();
 })();
