@@ -3,10 +3,10 @@
 'use strict';
 const $=id=>document.getElementById(id), REPO='https://api.github.com/repos/sgurovadm/app100_operations';
 const TITLE='APP100 Intelligence: analyze',PREFIX='APP100_INTELLIGENCE_RESULT ',OWNER=151190750;
-const STATUS_ISSUE=1066,STATUS_TITLE='APP100 AI availability (private status)',FRESH_MS=25*60*1000;
+const STATUS_ISSUE=1066,STATUS_TITLE='APP100 AI availability (private status)',FRESH_MS=15*60*1000;
 const pointers=new Map();
 let epoch=0,authEpoch=0,busy=false,smokeBusy=false,history=[],historyContext='',selectedSqlIssue=null;
-let aiStatus=null,statusReadError='',statusPending=false;
+let aiStatus=null,statusReadError='',statusPending=false,lastAutoProbeAttempt=0;
 const LOG_MODE_KEY='app100-private-health:log-mode:v1';
 let preferredLogMode='deterministic';
 try{if(localStorage.getItem(LOG_MODE_KEY)==='fast')preferredLogMode='fast'}catch(_){}
@@ -283,7 +283,7 @@ function drawStatus(){
  const pill=$('liveAi');if(!pill)return;
  const at=aiStatus?Date.parse(aiStatus.checked_utc):NaN,age=Date.now()-at;
  const fresh=Number.isFinite(at)&&age>=-5000&&age<=FRESH_MS;
- const state=!isUnlocked()||!aiStatus||aiStatus.state==='unknown'?'unknown':!fresh||statusReadError||aiStatus.state==='degraded'?'slow':aiStatus.state;
+ const state=!fresh||statusReadError||!isUnlocked()||!aiStatus?'unknown':aiStatus.state==='degraded'?'slow':['healthy','error'].includes(aiStatus.state)?aiStatus.state:'unknown';
  pill.dataset.state=state;
  const time=Number.isFinite(at)?' · '+Math.max(0,Math.floor(age/60000))+' min ago':'';
  let text=aiStatus?aiStatus.reason+time:'Awaiting a verified Groq check.';
@@ -293,7 +293,7 @@ function drawStatus(){
  pill.title='AI: '+text;pill.setAttribute('aria-label','AI: '+text);
  if(!smokeBusy)$('aiStatusDetail').textContent=text;
 }
-async function refreshStatus(){
+async function refreshStatus(probeIfStale=false){
  if(!isUnlocked()||document.hidden||statusPending){drawStatus();return}
  statusPending=true;const generation=authEpoch;
  try{
@@ -312,12 +312,20 @@ async function refreshStatus(){
   statusPending=false;
   if(generation===authEpoch){
    drawStatus();
+   const at=aiStatus?Date.parse(aiStatus.checked_utc):NaN;
+   const stale=!Number.isFinite(at)||Date.now()-at>FRESH_MS||Date.now()-at< -5000;
+   // An authenticated visible page may renew an expired reading automatically.
+   // One synthetic request at most per freshness window; no hidden-page requests.
+   if(probeIfStale&&stale&&!statusReadError&&!busy&&!smokeBusy&&isUnlocked()&&!document.hidden&&
+      typeof renderAccessToken==='string'&&renderAccessToken&&Date.now()-lastAutoProbeAttempt>=FRESH_MS){
+    lastAutoProbeAttempt=Date.now();void smoke();
+   }
   }
  }
 }
 async function smoke(){
  if(smokeBusy||!isUnlocked())return;
- smokeBusy=true;const generation=authEpoch,btn=$('aiStatusTest');btn.disabled=true;
+ smokeBusy=true;lastAutoProbeAttempt=Date.now();const generation=authEpoch,btn=$('aiStatusTest');btn.disabled=true;
  const valid=()=>generation===authEpoch&&isUnlocked();
  try{
   $('aiStatusDetail').textContent='Testing Groq connection…';
@@ -348,10 +356,10 @@ $('liveAi').addEventListener('click',()=>{drawStatus();if(!$('aiStatusDialog').o
 $('aiStatusClose').addEventListener('click',()=>$('aiStatusDialog').close());
 $('aiStatusTest').addEventListener('click',smoke);
 $('aiStatusAccess').addEventListener('click',requestAccess);
-document.addEventListener('app100:tab',e=>{if(e.detail==='intelligence')refreshStatus()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStatus()});
-window.addEventListener('pageshow',()=>refreshStatus());
-setInterval(refreshStatus,30000);setInterval(drawStatus,5000);
+document.addEventListener('app100:tab',e=>{if(e.detail==='intelligence')refreshStatus(true)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStatus(true)});
+window.addEventListener('pageshow',()=>refreshStatus(true));
+setInterval(()=>refreshStatus(true),30000);setInterval(drawStatus,5000);
 window.healthIntelligence={failurePanel,attachSqlReceipt,clear,refreshStatus};
-fields();drawStatus();refreshStatus();
+fields();drawStatus();refreshStatus(true);
 })();
