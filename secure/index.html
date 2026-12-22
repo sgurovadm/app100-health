@@ -780,8 +780,9 @@ async function refresh(silent){
   }else{
    try{localStorage.removeItem(TOKEN_STORAGE_KEY)}catch(_){}
   }
+  const firstUnlock=document.body.classList.contains('locked');
   document.body.classList.remove('locked');$('authGate').style.display='none';$('authToken').value='';$('authError').textContent='';
-  refreshHeartbeat();window.healthIntelligence?.refreshStatus();
+  refreshHeartbeat();window.healthIntelligence?.refreshStatus(firstUnlock);
  }catch(e){
   if(document.body.classList.contains('locked')){$('authError').textContent='Cannot load private data: '+e.message+'. Check token scope, expiry and repository access.';return}
   if(/HTTP 401|HTTP 403|HTTP 404/.test(e.message)){lockDashboard('GitHub denied access ('+e.message+'). Enter a valid read-only token.');return}
@@ -982,4 +983,4 @@ setInterval(updateHeartbeatCountdown,1000);setInterval(displayHeartbeat,5000);di
 #aiStatusDetail{font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .ai-status-actions{margin:10px 0 7px;justify-content:flex-start}
 @media(max-width:850px){.mast .tab{font-size:clamp(8px,1.9vw,10px)}.health-probes{gap:3px}.health-probe{padding:4px 5px;gap:3px}#tab-intelligence .intelligence-panel{padding:7px;gap:6px}.intelligence-bubble{font-size:13px;max-width:100%;padding:8px 10px}.intelligence-composer textarea,.intelligence-context input{font-size:16px}.intelligence-chat{gap:8px;padding:4px 1px}}
-</style><script src="./intelligence.js?v=20261222-background-heartbeat"></script></body></html>
+</style><script src="./intelligence.js?v=20261222-restore-30s"></script></body></html>
