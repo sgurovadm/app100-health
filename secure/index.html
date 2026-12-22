@@ -182,6 +182,27 @@ body{min-width:320px}
  #tab-overview .attention .alertrow:nth-child(n+4){display:none}
  #tab-overview .panelhead{margin-bottom:1px}
 }
+/* Split the exception card vertically; all measured capacity rows remain scrollable. */
+#tab-overview .attention-capacity-panel{display:flex;flex-direction:column;gap:5px;overflow:auto}
+.attention-upper{display:flex;flex-direction:column;min-height:34px;flex:0 1 42%;overflow:hidden}
+#tab-overview .attention-capacity-panel .attention{justify-content:flex-start;overflow:auto;flex:1}
+#tab-overview .attention-capacity-panel .attention .alertrow:nth-child(n+4){display:flex}
+.capacity-lower{border-top:1px solid var(--line);padding-top:5px;min-height:64px;flex:1;overflow:auto}
+.capacity-header{display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:4px}
+.capacity-header h2{font-size:11px;line-height:1.2;margin:0;font-weight:800}
+.capacity-time{font-size:9px;color:var(--muted);white-space:nowrap}
+.capacity-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 7px}
+.capacity-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px;align-items:center;min-width:0;border-radius:5px;padding:3px 4px;background:#f4f7fb;color:var(--muted);font-size:10px;line-height:1.25;font-variant-numeric:tabular-nums}
+.capacity-row[data-state=healthy]{color:#067952;background:#effaf5}
+.capacity-row[data-state=error]{color:#b82d45;background:#fff0f2}
+.capacity-label{display:flex;gap:4px;align-items:center;font-weight:750;white-space:nowrap}
+.capacity-dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.capacity-value{color:var(--ink);text-align:right;white-space:nowrap;min-width:0}
+.capacity-row[data-state=unknown] .capacity-value{color:var(--muted)}
+.capacity-pct{font-weight:800;white-space:nowrap;text-align:right}
+.capacity-warning{font-size:10px;line-height:1.25;color:#b82d45;margin:4px 0 0;overflow-wrap:anywhere}
+.capacity-warning:empty{display:none}
+@media(max-width:850px){#tab-overview>.layout{grid-template-rows:minmax(0,1.65fr) minmax(0,.85fr)}#tab-overview>.layout>section:nth-child(n+3) .metric-bars{overflow:auto;justify-content:space-evenly;gap:2px}#tab-overview>.layout>section:nth-child(n+3) .metric-line{flex:0 0 auto;min-height:12px}.capacity-rows{grid-template-columns:minmax(0,1fr)}.capacity-row{font-size:9px;padding:2px 3px;gap:3px}.capacity-header h2{font-size:10px}.capacity-time{font-size:8px}.capacity-warning{font-size:9px}}
 body.locked .shell{display:none}#authGate input:focus-visible{outline:3px solid #4F63F7;outline-offset:2px}
 /* Response-times command view: four compact, non-stretched panels */
 #tab-latency>.response-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:9px}
@@ -384,7 +405,7 @@ body.render-modal-open{overflow:hidden}
 </section>
 <div class="layout">
 <section class="panel"><div class="panelhead"><div><h2>IIS health distribution</h2><div class="subtle">Latest classified checks · not availability SLA</div></div><span id="siteTotal" class="chip">—</span></div><div class="donut-wrap"><svg class="donut" viewBox="0 0 200 200" role="img" aria-label="IIS health distribution"><circle cx="100" cy="100" r="75" fill="none" stroke="#edf1f7" stroke-width="21"/><g id="donutArcs" transform="rotate(-90 100 100)"></g><text x="100" y="93" text-anchor="middle" font-size="30" font-weight="800" fill="#171777" id="donutPct">—</text><text x="100" y="113" text-anchor="middle" font-size="11" fill="#718098">Healthy</text></svg><div class="key" id="donutKey"></div></div></section>
-<section class="panel"><div class="panelhead"><div><h2>Exceptions requiring attention</h2><div class="subtle">Latest IIS checks and SQL Agent failures · select for details</div></div></div><div id="attention" class="attention"></div></section>
+<section class="panel attention-capacity-panel"><div class="attention-upper"><div class="panelhead"><div><h2>Exceptions requiring attention</h2><div class="subtle">Latest IIS checks and SQL Agent failures · select for details</div></div></div><div id="attention" class="attention"></div></div><div class="capacity-lower"><div class="capacity-header"><h2>APP100 capacity</h2><span class="capacity-time" id="capacityTime">No reading</span></div><div class="capacity-rows" id="capacityRows"></div><p class="capacity-warning" id="capacityWarning" aria-live="polite"></p></div></section>
 <section class="panel"><div class="panelhead"><div><h2>HTTP response codes</h2><div class="subtle">Latest status code for all monitored endpoints</div></div><span class="chip" id="httpSamples">—</span></div><div id="httpBars" class="metric-bars"></div></section>
 <section class="panel"><div class="panelhead"><div><h2>Application latency profile</h2><div class="subtle">Current response-time bands · milliseconds</div></div><span class="chip" id="latencySamples">—</span></div><div id="latencyDistribution" class="metric-bars"></div></section>
 </div></div><div class="tabpage" id="tab-latency" role="tabpanel"><div class="subnav" role="group" aria-label="Dashboard view"><button type="button" class="sub" data-view="overview">Overview</button><button type="button" class="sub" data-view="iis">IIS applications</button><button type="button" class="sub active" data-view="latency">Response times</button></div><div class="layout response-grid">
@@ -739,6 +760,48 @@ function renderOverviewMetrics(){
  draw('httpBars',buckets);draw('latencyDistribution',times);
  $('httpSamples').textContent=sites.length+' endpoints';$('latencySamples').textContent=sites.length+' endpoints';
 }
+const CAPACITY_MAX_AGE_MS=20*60*1000;
+function capacityView(data,now=Date.now()){
+ const at=data?.schema===1&&typeof data.checked_utc==='string'?Date.parse(data.checked_utc):NaN,age=now-at;
+ const fresh=Number.isFinite(at)&&age>=-120000&&age<=CAPACITY_MAX_AGE_MS;
+ const rows=[],warnings=[];
+ const add=(label,value,pct,critical,description)=>{
+  rows.push({label,value,pct,state:fresh&&critical!==null?(critical?'error':'healthy'):'unknown',description});
+  if(fresh&&critical)warnings.push(description)
+ };
+ const cpu=data?.cpu_used_pct;
+ if(data?.schema===1&&Number.isInteger(cpu)&&cpu>=0&&cpu<=100)
+  add('CPU',cpu+'% used',(100-cpu)+'% free',cpu>95,'CPU: '+cpu+'% used · '+(100-cpu)+'% free'+(cpu>95?' · below 5%':''));
+ else add('CPU','—','unavailable',null,'CPU utilization unavailable');
+ const drives=data?.schema===1?data.drives:null;
+ const valid=Array.isArray(drives)&&drives.length>=1&&drives.length<=26&&
+  drives.every(d=>d&&typeof d.drive==='string'&&/^[A-Z]:$/.test(d.drive)&&Number.isSafeInteger(d.total_bytes)&&d.total_bytes>0&&Number.isSafeInteger(d.free_bytes)&&d.free_bytes>=0&&d.free_bytes<=d.total_bytes)&&
+  new Set(drives.map(d=>d.drive)).size===drives.length;
+ if(valid){
+  for(const d of [...drives].sort((a,b)=>a.drive.localeCompare(b.drive))){
+   const percent=100*d.free_bytes/d.total_bytes,low=d.free_bytes/d.total_bytes<0.1;
+   const pct=(Math.floor(percent*10+1e-9)/10).toFixed(1)+'%';
+   const gb=(d.free_bytes/1e9).toLocaleString(undefined,{maximumFractionDigits:1})+' GB';
+   add(d.drive,gb,pct+' free',low,d.drive+' '+pct+' free; below 10%');
+   rows[rows.length-1].description=d.drive+' '+gb+' free of '+(d.total_bytes/1e9).toLocaleString(undefined,{maximumFractionDigits:1})+' GB · '+pct+' free'+(low?' · below 10%':'');
+  }
+ }else add('Drives','—','unavailable',null,'Fixed-drive capacity unavailable');
+ return {rows,warnings,fresh,age,at};
+}
+function renderCapacity(){
+ const dst=$('capacityRows'),time=$('capacityTime'),warning=$('capacityWarning');
+ const v=capacityView(current?.capacity);
+ dst.replaceChildren();
+ time.textContent=Number.isFinite(v.at)?(v.fresh?Math.max(0,Math.floor(v.age/60000))+'m ago':'STALE'):'No reading';
+ time.title=Number.isFinite(v.at)?'Measured '+dateStr(new Date(v.at).toISOString())+' · CPU is a sampled reading; refreshed with the private snapshot':'No verified capacity collection';
+ for(const item of v.rows){
+  const row=el('div',null,'capacity-row'),label=el('span',null,'capacity-label'),dot=el('span',null,'capacity-dot');
+  dot.setAttribute('aria-hidden','true');label.append(dot,el('span',item.label));
+  row.dataset.state=item.state;row.title=item.description+(v.fresh?'':' · No current reading');
+  row.setAttribute('aria-label',row.title);row.append(label,el('span',item.value,'capacity-value'),el('strong',item.pct,'capacity-pct'));dst.append(row);
+ }
+ warning.textContent=v.warnings.join(' · ');
+}
 function renderAttention(){
  const dst=$('attention');dst.replaceChildren();
  const issues=current.sites.filter(x=>x.state!=='healthy').sort((a,b)=>{const r={error:0,slow:1,review:2};return (r[a.state]??3)-(r[b.state]??3)||b.elapsed_ms-a.elapsed_ms}).slice(0,3);
@@ -754,7 +817,7 @@ function renderAttention(){
 
 function renderWork(){if(window.renderPrivatePending?.())return;const w=current?.workdesk;const table=$('workTable'),body=$('workRows');body.replaceChildren();const ok=w?.status==='available'&&Array.isArray(w.items);$('pending').textContent=ok?fmt(w.pending_count):'—';$('pendingFoot').textContent=ok?'My Work assignments only':'Assignment feed not connected';$('workStatus').textContent=ok?'Available · '+(w.pending_count??'—')+' pending':'Source unavailable';table.classList.toggle('hide',!ok);$('workMessage').classList.toggle('hide',ok);if(!ok){$('workMessage').textContent='AI Work Desk pending details are not published. The queue may contain work; unavailable is not zero.';return}for(const item of w.items.slice(0,150)){addRow(body,[item.priority||'—',el('span',(item.title||'Untitled')+' · '+(item.summary||'')),item.stage||'—',item.category||'—',dateStr(item.updated_utc)])}if(!w.items.length)empty(body,5,'No pending items');}
 function render(data){if(!data||data.schema!==1||!Array.isArray(data.sites)||!Array.isArray(data.jobs)||!data.sites.every(x=>typeof x.app==='string'))throw Error('Invalid health snapshot schema');current=data;if(data.sql_ok===true)lastGoodSql={jobs:data.jobs,collected_utc:data.collected_utc};const total=data.sites.length,healthy=data.sites.filter(s=>s.state==='healthy').length,review=data.sites.filter(s=>s.state==='review'||s.state==='slow').length,errors=total-healthy-review;const jobs=data.sql_ok===true?data.jobs:(lastGoodSql?.jobs||[]),withHistory=jobs.filter(j=>j.runs?.length),success=withHistory.filter(j=>j.runs[0].status===1).length,failed=withHistory.filter(j=>j.runs[0].status===0).length,other=withHistory.length-success-failed; $('healthy').textContent=healthy;$('healthyFoot').textContent=total+' endpoints checked';$('review').textContent=review;$('errors').textContent=errors;$('jobs').textContent=data.sql_ok===true?success+' / '+withHistory.length:(lastGoodSql?success+' / '+withHistory.length:'—');$('jobsFoot').textContent=data.sql_ok===true?'Succeeded · '+failed+' latest failure(s)':(lastGoodSql?'STALE · '+dateStr(lastGoodSql.collected_utc):'SQL Agent history unavailable');$('siteTotal').textContent=total+' monitored';arcRing('donutArcs',[[palette.healthy,healthy],[palette.review,review],[palette.error,errors]]);$('donutPct').textContent=total?Math.round(100*healthy/total)+'%':'—';legend('donutKey',[['Healthy',healthy,palette.healthy],['Review / slow',review,palette.review],['Error',errors,palette.error]]);arcRing('sqlArcs',[[palette.succeeded,success],[palette.failed,failed],[palette.other,other]]);$('sqlPct').textContent=withHistory.length?Math.round(100*success/withHistory.length)+'%':'—';$('sqlPctLabel').textContent=data.sql_ok===true?'Succeeded':(lastGoodSql?'Stale history':'Unavailable');legend('sqlKey',[['Succeeded',success,palette.succeeded],['Failed',failed,palette.failed],['Other',other,palette.other],['No history',jobs.length-withHistory,'#D2D9E7']]);const sorted=[...data.sites].sort((a,b)=>b.elapsed_ms-a.elapsed_ms).slice(0,6),max=Math.max(1,...sorted.map(x=>x.elapsed_ms));const bars=$('latencyBars');bars.replaceChildren();for(const s of sorted){const row=el('div',null,'barrow'),track=el('div',null,'bartrack'),fill=el('div',null,'barfill');fill.style.width=Math.max(2,100*s.elapsed_ms/max)+'%';track.append(fill);row.append(el('span',s.app,'barlabel'),track,el('span',fmt(s.elapsed_ms),'barval'));row.title=s.app+' · '+s.elapsed_ms+' ms';bars.append(row)}const select=$('trendApp'),old=select.value||selectedApp;select.replaceChildren();for(const s of [...data.sites].sort((a,b)=>a.app.localeCompare(b.app))){const o=el('option',s.app);o.value=s.app;select.append(o)}select.value=data.sites.some(s=>s.app===old)?old:(sorted[0]?.app||data.sites[0]?.app||'');selectedApp=select.value;trend(data.sites.find(s=>s.app===selectedApp));renderResponseCharts();renderSites();renderJobs();renderWork();renderAttention();renderOverviewMetrics();updateFreshness();}
-function updateFreshness(){if(!current)return;if(feedError){$('notice').className='notice fail';$('notice').textContent=feedError;return;}const then=new Date(current.collected_utc).getTime(),delta=(Date.now()-then)/60000,stale=!Number.isFinite(delta)||delta< -2||delta>Number(current.stale_after_minutes||45);$('collectionTime').textContent='Published · '+dateStr(current.collected_utc)+(stale?' · STALE':'');const notice=$('notice');notice.className='notice '+(stale?'':'ok');notice.textContent=stale?'Historical snapshot: collected '+dateStr(current.collected_utc)+'. Data is visible but must not be treated as current health.':'Latest published reading collected '+dateStr(current.collected_utc)+'. The dashboard checks for new published data every two minutes.';}
+function updateFreshness(){renderCapacity();if(!current)return;if(feedError){$('notice').className='notice fail';$('notice').textContent=feedError;return;}const then=new Date(current.collected_utc).getTime(),delta=(Date.now()-then)/60000,stale=!Number.isFinite(delta)||delta< -2||delta>Number(current.stale_after_minutes||45);$('collectionTime').textContent='Published · '+dateStr(current.collected_utc)+(stale?' · STALE':'');const notice=$('notice');notice.className='notice '+(stale?'':'ok');notice.textContent=stale?'Historical snapshot: collected '+dateStr(current.collected_utc)+'. Data is visible but must not be treated as current health.':'Latest published reading collected '+dateStr(current.collected_utc)+'. The dashboard checks for new published data every two minutes.';}
 let refreshPending=false;
 async function refresh(silent){
  if(!authToken||refreshPending)return;
