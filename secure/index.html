@@ -203,6 +203,20 @@ body{min-width:320px}
 .capacity-warning{font-size:10px;line-height:1.25;color:#b82d45;margin:4px 0 0;overflow-wrap:anywhere}
 .capacity-warning:empty{display:none}
 @media(max-width:850px){#tab-overview>.layout{grid-template-rows:minmax(0,1.65fr) minmax(0,.85fr)}#tab-overview>.layout>section:nth-child(n+3) .metric-bars{overflow:auto;justify-content:space-evenly;gap:2px}#tab-overview>.layout>section:nth-child(n+3) .metric-line{flex:0 0 auto;min-height:12px}.capacity-rows{grid-template-columns:minmax(0,1fr)}.capacity-row{font-size:9px;padding:2px 3px;gap:3px}.capacity-header h2{font-size:10px}.capacity-time{font-size:8px}.capacity-warning{font-size:9px}}
+/* CPU is one host-wide column, not a value repeated for each disk. */
+.capacity-matrix{display:grid;grid-template-columns:minmax(0,1fr) minmax(46px,23%);gap:5px;align-items:stretch;min-width:0}
+.capacity-rows{grid-template-columns:minmax(0,1fr);gap:3px}
+.capacity-column-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px;padding:0 4px;color:var(--muted);font-size:9px;font-weight:700;align-items:center}
+.capacity-column-head span:nth-child(n+2){text-align:right}
+.capacity-row{grid-template-columns:auto minmax(0,1fr) auto}
+.capacity-value{overflow:hidden;text-overflow:ellipsis}
+.capacity-cpu{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;border-radius:6px;background:#f4f7fb;color:var(--muted);padding:4px 2px;gap:3px;text-align:center}
+.capacity-cpu[data-state=healthy]{color:#067952;background:#effaf5}
+.capacity-cpu[data-state=error]{color:#b82d45;background:#fff0f2}
+.cpu-heading{display:flex;align-items:center;justify-content:center;gap:3px;font-size:10px;font-weight:800;white-space:nowrap}
+.cpu-used{font-size:clamp(13px,1.6vw,22px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.cpu-detail{font-size:9px;font-weight:700;line-height:1.2}
+@media(max-width:850px){.capacity-matrix{grid-template-columns:minmax(0,1fr) minmax(34px,25%);gap:3px}.capacity-column-head{font-size:8px;padding:0 2px;gap:2px}.capacity-row{gap:2px;padding:2px;font-size:9px}.capacity-label{gap:2px}.capacity-dot{width:6px;height:6px}.capacity-cpu{gap:2px;padding:3px 1px}.cpu-heading,.cpu-detail{font-size:8px}.cpu-used{font-size:13px}}
 body.locked .shell{display:none}#authGate input:focus-visible{outline:3px solid #4F63F7;outline-offset:2px}
 /* Response-times command view: four compact, non-stretched panels */
 #tab-latency>.response-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:9px}
@@ -405,7 +419,7 @@ body.render-modal-open{overflow:hidden}
 </section>
 <div class="layout">
 <section class="panel"><div class="panelhead"><div><h2>IIS health distribution</h2><div class="subtle">Latest classified checks · not availability SLA</div></div><span id="siteTotal" class="chip">—</span></div><div class="donut-wrap"><svg class="donut" viewBox="0 0 200 200" role="img" aria-label="IIS health distribution"><circle cx="100" cy="100" r="75" fill="none" stroke="#edf1f7" stroke-width="21"/><g id="donutArcs" transform="rotate(-90 100 100)"></g><text x="100" y="93" text-anchor="middle" font-size="30" font-weight="800" fill="#171777" id="donutPct">—</text><text x="100" y="113" text-anchor="middle" font-size="11" fill="#718098">Healthy</text></svg><div class="key" id="donutKey"></div></div></section>
-<section class="panel attention-capacity-panel"><div class="attention-upper"><div class="panelhead"><div><h2>Exceptions requiring attention</h2><div class="subtle">Latest IIS checks and SQL Agent failures · select for details</div></div></div><div id="attention" class="attention"></div></div><div class="capacity-lower"><div class="capacity-header"><h2>APP100 capacity</h2><span class="capacity-time" id="capacityTime">No reading</span></div><div class="capacity-rows" id="capacityRows"></div><p class="capacity-warning" id="capacityWarning" aria-live="polite"></p></div></section>
+<section class="panel attention-capacity-panel"><div class="attention-upper"><div class="panelhead"><div><h2>Exceptions requiring attention</h2><div class="subtle">Latest IIS checks and SQL Agent failures · select for details</div></div></div><div id="attention" class="attention"></div></div><div class="capacity-lower"><div class="capacity-header"><h2>APP100 capacity</h2><span class="capacity-time" id="capacityTime">No reading</span></div><div class="capacity-matrix"><div class="capacity-rows" id="capacityRows"></div><div class="capacity-cpu" id="capacityCpu" aria-live="polite"></div></div><p class="capacity-warning" id="capacityWarning" aria-live="polite"></p></div></section>
 <section class="panel"><div class="panelhead"><div><h2>HTTP response codes</h2><div class="subtle">Latest status code for all monitored endpoints</div></div><span class="chip" id="httpSamples">—</span></div><div id="httpBars" class="metric-bars"></div></section>
 <section class="panel"><div class="panelhead"><div><h2>Application latency profile</h2><div class="subtle">Current response-time bands · milliseconds</div></div><span class="chip" id="latencySamples">—</span></div><div id="latencyDistribution" class="metric-bars"></div></section>
 </div></div><div class="tabpage" id="tab-latency" role="tabpanel"><div class="subnav" role="group" aria-label="Dashboard view"><button type="button" class="sub" data-view="overview">Overview</button><button type="button" class="sub" data-view="iis">IIS applications</button><button type="button" class="sub active" data-view="latency">Response times</button></div><div class="layout response-grid">
@@ -794,12 +808,18 @@ function renderCapacity(){
  dst.replaceChildren();
  time.textContent=Number.isFinite(v.at)?(v.fresh?Math.max(0,Math.floor(v.age/60000))+'m ago':'STALE'):'No reading';
  time.title=Number.isFinite(v.at)?'Measured '+dateStr(new Date(v.at).toISOString())+' · CPU is a sampled reading; refreshed with the private snapshot':'No verified capacity collection';
- for(const item of v.rows){
+ const head=el('div',null,'capacity-column-head');head.append(el('span','Drive'),el('span','GB free'),el('span','% free'));dst.append(head);
+ for(const item of v.rows.filter(x=>x.label!=='CPU')){
   const row=el('div',null,'capacity-row'),label=el('span',null,'capacity-label'),dot=el('span',null,'capacity-dot');
   dot.setAttribute('aria-hidden','true');label.append(dot,el('span',item.label));
   row.dataset.state=item.state;row.title=item.description+(v.fresh?'':' · No current reading');
-  row.setAttribute('aria-label',row.title);row.append(label,el('span',item.value,'capacity-value'),el('strong',item.pct,'capacity-pct'));dst.append(row);
+  row.setAttribute('aria-label',row.title);row.append(label,el('span',item.value.replace(/ GB$/,''),'capacity-value'),el('strong',item.pct.replace(/ free$/,''),'capacity-pct'));dst.append(row);
  }
+ const cpu=v.rows.find(x=>x.label==='CPU'),cpuBox=$('capacityCpu');
+ cpuBox.replaceChildren();cpuBox.dataset.state=cpu.state;cpuBox.title=cpu.description+(v.fresh?'':' · No current reading');cpuBox.setAttribute('aria-label',cpuBox.title);
+ const cpuHead=el('div',null,'cpu-heading'),cpuDot=el('span',null,'capacity-dot');cpuDot.setAttribute('aria-hidden','true');cpuHead.append(cpuDot,el('span','CPU'));
+ cpuBox.append(cpuHead,el('strong',cpu.value.replace(/ used$/,''),'cpu-used'),el('span',cpu.value==='—'?'No data':'used','cpu-detail'));
+ if(cpu.value!=='—')cpuBox.append(el('span',cpu.pct,'cpu-detail'));
  warning.textContent=v.warnings.join(' · ');
 }
 function renderAttention(){
