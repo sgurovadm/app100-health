@@ -482,14 +482,14 @@ function forgetToken(){
  $('authToken').value='';$('rememberBrowser').checked=false;
 }
 function lockDashboard(message){
- forgetToken();current=null;lastGoodSql=null;currentHealthBlob=null;lastGoodSqlBlob=null;window.healthIntelligence?.clear();liveHeartbeat=null;latestHeartbeatReceivedAt=Date.now();displayHeartbeat();updateHeartbeatCountdown();document.body.classList.add('locked');
+ forgetToken();current=null;lastGoodSql=null;currentHealthBlob=null;lastGoodSqlBlob=null;window.healthIntelligence?.clear();liveHeartbeat=null;liveCapacity=null;latestHeartbeatReceivedAt=Date.now();displayHeartbeat();updateHeartbeatCountdown();document.body.classList.add('locked');
  $('authGate').style.display='grid';$('authError').textContent=message||'';
 }
 
 // Two read-only signal sources: a true fast heartbeat when installed and, as a
 // fallback, the existing authenticated APP100 private snapshot (approximately 10-minute
 // publication). The snapshot must NEVER be described as a 30-second measurement.
-let liveHeartbeat=null,heartbeatRequestPending=false;
+let liveHeartbeat=null,liveCapacity=null,heartbeatRequestPending=false;
 const HEARTBEAT_POLL_INTERVAL_MS=30000;
 let latestHeartbeatReceivedAt=Date.now(),lastHeartbeatPollError='Awaiting first successful fast heartbeat';
 function updateHeartbeatCountdown(){
@@ -540,6 +540,7 @@ function displayHeartbeat(){
   const caption=name+': '+note+detail;
   element.title=caption;element.setAttribute('aria-label',caption);
  }
+ renderCapacity();
 }
 async function refreshHeartbeat(){
  if(heartbeatRequestPending||!authToken||document.body.classList.contains('locked')){
@@ -569,13 +570,12 @@ async function refreshHeartbeat(){
   if(!match)throw Error('Worker issue is not a JSON heartbeat');
   const body=JSON.parse(match[1]);
   const data=body.fast_heartbeat;
-  if(!data||data.schema!==1||!validHeartbeatProbe(data.iis)||
-     !validHeartbeatProbe(data.sql)||typeof data.checked_utc!=='string')
-    throw Error('Fast probe not yet installed');
-  liveHeartbeat=data;
-  latestHeartbeatReceivedAt=Date.now();
-  lastHeartbeatPollError='';
- }catch(e){liveHeartbeat=null;lastHeartbeatPollError=e.message||String(e)}
+  // Capacity is independent of IIS/SQL and shares this existing private GET.
+  liveCapacity=validCapacityProjection(body.fast_capacity)?body.fast_capacity:null;
+  if(data&&data.schema===1&&validHeartbeatProbe(data.iis)&&validHeartbeatProbe(data.sql)&&typeof data.checked_utc==='string'){
+   liveHeartbeat=data;latestHeartbeatReceivedAt=Date.now();lastHeartbeatPollError='';
+  }else{liveHeartbeat=null;lastHeartbeatPollError='Fast IIS/SQL probe unavailable'}
+ }catch(e){liveHeartbeat=null;liveCapacity=null;lastHeartbeatPollError=e.message||String(e)}
  finally{heartbeatRequestPending=false;displayHeartbeat();updateHeartbeatCountdown()}
 }
 let selectedTab='overview',sitePage=0,jobPage=0;
@@ -761,9 +761,23 @@ function renderOverviewMetrics(){
  $('httpSamples').textContent=sites.length+' endpoints';$('latencySamples').textContent=sites.length+' endpoints';
 }
 const CAPACITY_MAX_AGE_MS=20*60*1000;
-function capacityView(data,now=Date.now()){
+function validCapacityProjection(data){
+ if(!data||data.schema!==1||Object.keys(data).length!==4||typeof data.checked_utc!=='string'||!Number.isFinite(Date.parse(data.checked_utc)))return false;
+ if(data.cpu_used_pct!==null&&(!Number.isInteger(data.cpu_used_pct)||data.cpu_used_pct<0||data.cpu_used_pct>100))return false;
+ const d=data.drives;
+ return d===null||(Array.isArray(d)&&d.length>=1&&d.length<=26&&
+  d.every(x=>x&&Object.keys(x).length===3&&typeof x.drive==='string'&&/^[A-Z]:$/.test(x.drive)&&Number.isSafeInteger(x.total_bytes)&&x.total_bytes>0&&Number.isSafeInteger(x.free_bytes)&&x.free_bytes>=0&&x.free_bytes<=x.total_bytes)&&
+  new Set(d.map(x=>x.drive)).size===d.length);
+}
+function selectCapacity(fast,published,now=Date.now()){
+ const age=now-Date.parse(fast?.checked_utc);
+ if(validCapacityProjection(fast)&&age>=-5000&&age<=HB_MAX_AGE_MS)
+  return {data:fast,source:'30-second heartbeat',maxAge:HB_MAX_AGE_MS,fast:true};
+ return {data:published,source:'published snapshot',maxAge:CAPACITY_MAX_AGE_MS,fast:false};
+}
+function capacityView(data,now=Date.now(),maxAge=CAPACITY_MAX_AGE_MS){
  const at=data?.schema===1&&typeof data.checked_utc==='string'?Date.parse(data.checked_utc):NaN,age=now-at;
- const fresh=Number.isFinite(at)&&age>=-120000&&age<=CAPACITY_MAX_AGE_MS;
+ const fresh=Number.isFinite(at)&&age>=-120000&&age<=maxAge;
  const rows=[],warnings=[];
  const add=(label,value,pct,critical,description)=>{
   rows.push({label,value,pct,state:fresh&&critical!==null?(critical?'error':'healthy'):'unknown',description});
@@ -790,10 +804,11 @@ function capacityView(data,now=Date.now()){
 }
 function renderCapacity(){
  const dst=$('capacityRows'),time=$('capacityTime'),warning=$('capacityWarning');
- const v=capacityView(current?.capacity);
+ const selected=selectCapacity(liveCapacity,current?.capacity);
+ const v=capacityView(selected.data,Date.now(),selected.maxAge);
  dst.replaceChildren();
- time.textContent=Number.isFinite(v.at)?(v.fresh?Math.max(0,Math.floor(v.age/60000))+'m ago':'STALE'):'No reading';
- time.title=Number.isFinite(v.at)?'Measured '+dateStr(new Date(v.at).toISOString())+' · CPU is a sampled reading; refreshed with the private snapshot':'No verified capacity collection';
+ time.textContent=Number.isFinite(v.at)?(v.fresh?Math.max(0,Math.floor(v.age/(selected.fast?1000:60000)))+(selected.fast?'s ago':'m ago'):'STALE'):'No reading';
+ time.title=Number.isFinite(v.at)?'Measured '+dateStr(new Date(v.at).toISOString())+' · '+selected.source:'No verified capacity collection';
  for(const item of v.rows){
   const row=el('div',null,'capacity-row'),label=el('span',null,'capacity-label'),dot=el('span',null,'capacity-dot');
   dot.setAttribute('aria-hidden','true');label.append(dot,el('span',item.label));
