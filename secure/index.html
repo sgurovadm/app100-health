@@ -182,12 +182,14 @@ body{min-width:320px}
  #tab-overview .attention .alertrow:nth-child(n+4){display:none}
  #tab-overview .panelhead{margin-bottom:1px}
 }
-/* Split the exception card vertically; all measured capacity rows remain scrollable. */
-#tab-overview .attention-capacity-panel{display:flex;flex-direction:column;gap:5px;overflow:auto}
-.attention-upper{display:flex;flex-direction:column;min-height:34px;flex:0 1 42%;overflow:hidden}
-#tab-overview .attention-capacity-panel .attention{justify-content:flex-start;overflow:auto;flex:1}
+/* Let every exception row take its natural height before capacity.
+   Only the whole card scrolls if both sections genuinely exceed its height. */
+#tab-overview .attention-capacity-panel{display:flex;flex-direction:column;gap:7px;overflow-y:auto;overflow-x:hidden}
+.attention-upper{display:flex;flex-direction:column;min-height:0;flex:0 0 auto;overflow:visible}
+#tab-overview .attention-capacity-panel .attention{justify-content:flex-start;overflow:visible;flex:0 0 auto}
+#tab-overview .attention-capacity-panel .attention .alertrow{flex:0 0 auto}
 #tab-overview .attention-capacity-panel .attention .alertrow:nth-child(n+4){display:flex}
-.capacity-lower{border-top:1px solid var(--line);padding-top:5px;min-height:64px;flex:1;overflow:auto}
+.capacity-lower{border-top:1px solid var(--line);padding-top:7px;min-height:0;flex:0 0 auto;overflow:visible}
 .capacity-header{display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:4px}
 .capacity-header h2{font-size:11px;line-height:1.2;margin:0;font-weight:800}
 .capacity-time{font-size:9px;color:var(--muted);white-space:nowrap}
