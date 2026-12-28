@@ -72,10 +72,10 @@ function formatAnswer(out,text){
  flush();if(code!==null){const pre=node('pre');pre.append(node('code',code.join('\n')));out.append(pre)}
 }
 function status(out,text){out.replaceChildren(node('span',text))}
-function pending(out){
+function pending(out,label='Waiting for APP100…'){
  const p=node('div',undefined,'intelligence-pending');
  for(let i=0;i<3;i++)p.append(node('span',undefined,'ai-thinking'));
- p.append(node('span','Thinking…'));out.replaceChildren(p);
+ p.append(node('span',label));out.replaceChildren(p);
 }
 function bubble(role,message){
  $('intelligenceEmpty')?.remove();
@@ -159,26 +159,34 @@ function makeRequest(mode,question,opts={}){
    source_blob:opts.blob??null,subject:opts.subject??null,repository:opts.repo??null,
    source_path:opts.path??null,sql_issue:opts.sqlIssue??null,...(opts.history?.length?{history:opts.history}:{}),...((mode==='overview'||mode==='failure')?{log_mode:opts.logMode??preferredLogMode}:{})};
 }
-async function poll(n,req,valid,attempts=45){
+async function poll(n,req,valid,attempts=240,onProgress){
+ const expires=Date.parse(req.expires_utc);
+ const deadline=Number.isFinite(expires)?expires+45000:Date.now()+180000;
+ let previous='';
  for(let i=0;i<attempts;i++){
   if(!valid()||!isUnlocked())return null;
   const comments=await github('/issues/'+n+'/comments?per_page=100');
   if(!valid()||!isUnlocked())return null;
-  const found=comments.filter(c=>c.user?.login==='github-actions[bot]'&&typeof c.body==='string'&&c.body.startsWith(PREFIX));
+  const trusted=comments.filter(c=>c.user?.login==='github-actions[bot]'&&typeof c.body==='string');
+  const found=trusted.filter(c=>c.body.startsWith(PREFIX));
   if(found.length>1)throw Error('Ambiguous intelligence result.');
   if(found.length===1)return validateReceipt(req,JSON.parse(found[0].body.slice(PREFIX.length)));
+  const label=trusted.some(c=>c.body==='APP100_INTELLIGENCE_STARTED '+req.id)?'Groq is writing…':
+   trusted.some(c=>c.body.startsWith('APP100_LOCAL_CULPRITS '))?'Local evidence ready · preparing Groq…':'Waiting for APP100…';
+  if(label!==previous){onProgress?.(label);previous=label}
+  if(Date.now()>=deadline)break;
   if(i+1<attempts)await sleep(4000);
  }
  return null;
 }
-async function submit(req,valid,onIssue){
+async function submit(req,valid,onIssue,onProgress){
  canUse();
  const issue=await github('/issues','POST',{title:TITLE,body:JSON.stringify(req)});
  if(!Number.isSafeInteger(issue.number)||issue.number<1||issue.user?.id!==OWNER)
   throw Error('AI request authorization was not verified.');
  if(!isUnlocked())return null;
  onIssue(issue.number);
- return valid()?poll(issue.number,req,valid):null;
+ return valid()?poll(issue.number,req,valid,undefined,onProgress):null;
 }
 function resumeButton(out,n,req,valid,complete){
  status(out,'Still waiting for the answer.');
@@ -228,7 +236,7 @@ async function generalSubmit(e){
     history.push({question:req.question.slice(0,800),answer:r.answer.slice(0,1200)});
    history=history.slice(-2)
   };
-  const result=await submit(req,valid,id=>{n=id});
+  const result=await submit(req,valid,id=>{n=id},label=>pending(out,label));
   if(!valid())return;
   if(result){displayReceipt(out,result);complete(result)}
   else if(n)resumeButton(out,n,req,()=>out.isConnected&&isUnlocked(),complete);
@@ -254,11 +262,11 @@ function failurePanel(job,run,stepIndex,blob){
   working=true;btn.disabled=true;select.disabled=true;
   try{
    let r;
-   if(p){pending(out);r=await poll(p.number,p.req,valid,auto?1:45)}
+   if(p){pending(out);r=await poll(p.number,p.req,valid,auto?1:undefined,label=>pending(out,label))}
    else{
     const req=makeRequest('failure',stepIndex===null?'Explain the selected failed execution in a few sentences. Distinguish confirmed evidence from hypotheses.':'Explain the selected failed SQL Agent step in a few sentences. Distinguish confirmed evidence from hypotheses.',{blob,subject,logMode:select.value});
     pending(out);
-    r=await submit(req,valid,n=>{if(authEpoch===session){p={number:n,req};pointers.set(key,p)}});
+    r=await submit(req,valid,n=>{if(authEpoch===session){p={number:n,req};pointers.set(key,p)}},label=>pending(out,label));
    }
    if(!valid())return;
    if(r){displayReceipt(out,r);btn.textContent='Show saved analysis'}
